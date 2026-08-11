@@ -475,11 +475,12 @@
         "verdict",
         "audits",
         "full_report_assurance",
+        "effective_full_report_assurance",
         "publication_decision",
         "social_evidence_policy"
       ],
       "compatibility_rule": "Existing fields remain readable and keep their meaning; additions are optional.",
-      "schema_sha256": "d70db3117318ca3953af3b4cf9804cbea74d3e90ef11ef5208dbb38ed157a649"
+      "schema_sha256": "cd71eadcd69ae5b83d8023f98e846f5353b5c00e09f6be158a567a06c03966f4"
     },
     {
       "contract_id": "investigation_status_v1",
@@ -612,17 +613,17 @@
     {
       "artifact_id": "api",
       "path": "src/claim_polygraph_ng/api.py",
-      "sha256": "947b7071f0e726ca659f9cb946b8c721169e491c25b18ceebde8c35c1f72deda"
+      "sha256": "cfe7b2c2b579dbbed75f5a8ab088ddd2ecce694ffaa6113e78dcd0eb40f34c66"
     },
     {
       "artifact_id": "report_renderer",
       "path": "src/claim_polygraph_ng/reporting/reports.py",
-      "sha256": "a557d207fd7845abd104515e728da478dd332c2d0b8e4db424fff70229517efa"
+      "sha256": "e7d0f51a565d9c1639d928f9952e3091f8f956c1315143baeb6d280ec85678c3"
     },
     {
       "artifact_id": "dashboard_page",
       "path": "dashboard/app/page.tsx",
-      "sha256": "746577d430e97c420bec779c1e583b928de1031eb29902365e358c1231b0de92"
+      "sha256": "1cd64bb6f21c4dab90eefa0e37524c27732166bb5633b5e6b40c5f1125bb447c"
     },
     {
       "artifact_id": "phase9_plan",

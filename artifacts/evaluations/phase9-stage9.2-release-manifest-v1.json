@@ -29,7 +29,7 @@
     {
       "artifact_id": "stage9_1_contracts",
       "path": "artifacts/evaluations/phase9-stage9.1-operation-contracts-v1.json",
-      "sha256": "341d9eafe3edd5ed4b35a466a4cc9e15b549ae05f5ebd873477adb0eda7e2829"
+      "sha256": "08fea833c75ae2ea7ddfcfa0722886da6a435119429c23a13c59897a57557c2d"
     },
     {
       "artifact_id": "stage9_2_report",
