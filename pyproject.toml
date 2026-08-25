@@ -45,6 +45,9 @@ addopts = [
     "--strict-markers",
     "--basetemp=.pytest-tmp",
 ]
+markers = [
+    "local_artifact_audit: validates ignored private documents or historical release artifacts that are intentionally unavailable in a public clone",
+]
 testpaths = ["tests"]
 
 [tool.coverage.run]

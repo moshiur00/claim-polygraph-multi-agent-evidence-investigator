@@ -3,6 +3,8 @@
 import inspect
 from pathlib import Path
 
+import pytest
+
 from claim_polygraph_ng.application import InvestigationService
 from claim_polygraph_ng.evaluation.phase9_direct import (
     build_phase9_direct_release_manifest,
@@ -56,6 +58,7 @@ def test_three_case_direct_fixture_is_structurally_equivalent(tmp_path) -> None:
     assert {item.evidence_count for item in evaluation.cases} == {3}
 
 
+@pytest.mark.local_artifact_audit
 def test_stage9_2_release_manifest_verifies() -> None:
     root = Path(__file__).parents[2]
     manifest = build_phase9_direct_release_manifest(root)

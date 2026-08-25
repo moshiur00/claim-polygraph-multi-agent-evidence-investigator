@@ -21,6 +21,7 @@ def _contract() -> V5EvaluationContract:
     return load_v5_evaluation_contract(ARTIFACT)
 
 
+@pytest.mark.local_artifact_audit
 def test_repository_v5_stage3_contract_is_frozen_and_valid() -> None:
     contract = _contract()
 

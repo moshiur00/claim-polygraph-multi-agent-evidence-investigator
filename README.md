@@ -380,6 +380,18 @@ python -m venv .venv
 .\.venv\Scripts\python -m ruff check src tests
 ```
 
+Public CI runs the product and public-contract suite with:
+
+```powershell
+.\.venv\Scripts\python -m pytest -m "not local_artifact_audit"
+```
+
+The unfiltered `python -m pytest` command additionally verifies the local
+historical release chain. Those explicitly marked audits require ignored
+`docs/private` material and historical evaluation artifacts, so they are kept
+out of public-clone CI without weakening runtime, safety, API, or dashboard
+tests.
+
 The production Python release lint boundary is `src` and `tests`. New V5 audit
 scripts are linted with their stage. Historical one-off scripts still contain
 repository-wide formatting debt, so `ruff check .` is intentionally not

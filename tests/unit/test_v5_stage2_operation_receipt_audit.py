@@ -1,6 +1,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.local_artifact_audit
+
 ROOT = Path(__file__).parents[2]
 ARTIFACT = ROOT / "artifacts/evaluations/v5-stage2-operation-receipts-v1.json"
 

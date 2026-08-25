@@ -3,6 +3,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.local_artifact_audit
+
 ROOT = Path(__file__).parents[2]
 PACKET = ROOT / "artifacts/evaluations/phase8-stage8.14-targeted-review-v1.json"
 MARKDOWN = ROOT / "benchmarks/review_packets/phase8_stage8_14_targeted_review.md"

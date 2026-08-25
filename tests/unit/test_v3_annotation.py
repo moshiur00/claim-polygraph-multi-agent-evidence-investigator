@@ -116,6 +116,7 @@ def test_same_person_cannot_annotate_and_approve() -> None:
         )
 
 
+@pytest.mark.local_artifact_audit
 def test_persisted_stage2_audit_matches_pending_workbook() -> None:
     root = Path(__file__).parents[2]
     workbook = load_annotation_workbook(
@@ -140,6 +141,7 @@ def test_persisted_stage2_audit_matches_pending_workbook() -> None:
     assert persisted == computed.model_dump(mode="json")
 
 
+@pytest.mark.local_artifact_audit
 def test_human_reviewed_workbook_preserves_approvals_and_quota_blocker() -> None:
     root = Path(__file__).parents[2]
     workbook = load_annotation_workbook(
@@ -187,6 +189,7 @@ def test_human_reviewed_workbook_preserves_approvals_and_quota_blocker() -> None
     ] == 5
 
 
+@pytest.mark.local_artifact_audit
 def test_quota_remediation_preserves_reviews_and_limits_new_work_to_five() -> None:
     root = Path(__file__).parents[2]
     workbook = load_annotation_workbook(
@@ -223,6 +226,7 @@ def test_quota_remediation_preserves_reviews_and_limits_new_work_to_five() -> No
     assert Counter(case.origin_family_id for case in pending).most_common(1)[0][1] <= 2
 
 
+@pytest.mark.local_artifact_audit
 def test_final_v3_freeze_is_complete_and_hash_verified() -> None:
     root = Path(__file__).parents[2]
     workbook = load_annotation_workbook(

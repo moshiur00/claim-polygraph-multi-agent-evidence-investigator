@@ -14,6 +14,8 @@ from claim_polygraph_ng.evaluation.phase5_evidence_families import (
     EvidenceFamilyEvaluation,
 )
 
+pytestmark = pytest.mark.local_artifact_audit
+
 
 def _baseline() -> EvidenceFamilyEvaluation:
     root = Path(__file__).parents[2]

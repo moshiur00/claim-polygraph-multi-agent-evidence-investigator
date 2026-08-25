@@ -22,6 +22,7 @@ from claim_polygraph_ng.evaluation.v3_manifest import (
 )
 
 
+@pytest.mark.local_artifact_audit
 def test_repository_v3_stage_zero_manifest_is_frozen_and_valid() -> None:
     root = Path(__file__).parents[2]
     manifest = load_v3_manifest(

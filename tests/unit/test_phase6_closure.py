@@ -2,12 +2,16 @@
 
 from pathlib import Path
 
+import pytest
+
 from claim_polygraph_ng.evaluation.phase6_closure import (
     build_targeted_review,
     load_ablation,
     load_closure_audit,
     verify_closure_audit,
 )
+
+pytestmark = pytest.mark.local_artifact_audit
 
 
 def test_targeted_review_contains_only_policy_changed_cases() -> None:
