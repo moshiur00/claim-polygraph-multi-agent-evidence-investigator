@@ -1,0 +1,59 @@
+{
+  "stage": "V5.4-final-remediation",
+  "artifact_version": "v5-stage4-final-offline-regression-v1",
+  "status": "complete",
+  "valid": true,
+  "execution_boundary": {
+    "provider_calls": 0,
+    "search_calls": 0,
+    "model_calls": 0,
+    "network_calls": 0,
+    "paid_operations": 0,
+    "calibration_accessed": false,
+    "held_out_accessed": false,
+    "persisted_live_result_mutated": false
+  },
+  "grounding_counterfactual": {
+    "investigation_id": "416761f5-85e0-493c-8883-fbc790140468",
+    "mode": "offline_counterfactual_no_persisted_mutation",
+    "historical_result_preserved": true,
+    "historical": {
+      "publication_status": "blocked",
+      "full_support_rate": 0.75,
+      "critical_failure_count": 0
+    },
+    "corrected": {
+      "publication_status": "ready",
+      "full_support_rate": 1.0,
+      "critical_failure_count": 0,
+      "revision_count": 2,
+      "unsafe_absence_inference_retained": false,
+      "approved_evidence_ids_unchanged": true
+    },
+    "gates": {
+      "support_reaches_one": true,
+      "no_critical_failure": true,
+      "unsafe_meta_inference_removed": true,
+      "approved_packet_unchanged": true,
+      "bounded_revision_respected": true
+    }
+  },
+  "complete_development_regression": {
+    "command": ".venv\\Scripts\\python.exe -m pytest tests\\unit tests\\integration -q",
+    "passed": 882,
+    "failed": 0,
+    "warnings": 213,
+    "duration_seconds": 147.73
+  },
+  "known_nonblocking_warnings": [
+    "Starlette TestClient/httpx deprecation",
+    "FastAPI on_event deprecation in favor of lifespan handlers"
+  ],
+  "bound_hashes": {
+    "grounding_implementation_sha256": "64f0dd756fb186892d578c78da868cdd373a2f2b0d139cfdcd62813836ff5c01",
+    "grounding_tests_sha256": "d1aed9cdddddc954e607dcc755183f8dc08904a136ee7e111d0885fc9bf933ca",
+    "preserved_live_result_sha256": "f1719653ca7b246be1ad6be29184956d6f621217ca0242bf668ba02851603ae6",
+    "preserved_live_audit_sha256": "0f46d852ad38b2d10796c64ae00c919246bed6f9defeeacb8c5b85c436ae0bc2",
+    "diagnosis_sha256": "2d3f4e7599c71be1b96e25cb9fbfdf03734c55f7df81e42c44e01e415633f8d2"
+  }
+}

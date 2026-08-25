@@ -1,0 +1,100 @@
+{
+  "audit_id": "v5-stage0-release-reconciliation-v1",
+  "stage": "V5.0",
+  "status": "passed",
+  "scope": "Release reconciliation before V5 feature development",
+  "baseline": {
+    "python_tests_passed": 745,
+    "python_tests_failed": 9,
+    "backend_lint_errors": 5,
+    "dashboard_tests_passed": 85,
+    "dashboard_tests_failed": 0
+  },
+  "reconciled_failures": {
+    "canonical_report_reconstruction": 3,
+    "strict_evidence_fixture_contract": 1,
+    "artifact_hash_audits": 5,
+    "backend_lint_errors": 5
+  },
+  "release_gates": {
+    "canonical_immediate_and_reconstructed_reports_match": true,
+    "effective_citation_assurance_is_recomputed_from_eligible_evidence": true,
+    "publication_guardrails_remain_fail_closed": true,
+    "multi_agent_fixture_declares_decisive_evidentiary_use": true,
+    "direct_hash_references_match_current_bytes": true,
+    "v3_final_freeze_descriptor_is_version_control_eligible": true,
+    "historical_evaluation_results_were_not_rerun_or_rewritten": true,
+    "external_provider_calls": 0,
+    "model_calls": 0,
+    "search_calls": 0
+  },
+  "expected_final_validation": {
+    "python_tests_passed": 756,
+    "python_tests_failed": 0,
+    "backend_lint_errors": 0,
+    "dashboard_tests_passed": 85,
+    "dashboard_tests_failed": 0,
+    "dashboard_lint_errors": 0,
+    "dashboard_build": "passed"
+  },
+  "history_policy": {
+    "preserved": "Historical result payloads, model outputs, benchmark outcomes, and consumed-call identities.",
+    "reconciled": "Broken direct hashes, predecessor links, current UI release hashes, and canonical reconstruction behavior.",
+    "not_claimed": "V5.0 does not rerun benchmark, calibration, held-out, provider, or search evaluations."
+  },
+  "missing_files": [],
+  "release_artifacts": [
+    {
+      "path": "src/claim_polygraph_ng/application/investigation_service.py",
+      "sha256": "da9740ab7c7bc3946e4d78655ad09ad8d3d503ed0df6a5b6e359a9535d5c4fec",
+      "bytes": 61610
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/langgraph_authoritative.py",
+      "sha256": "28d85588eb0bef5cba40751c883a7a722d7d24fe436763c1851a92254d7342cd",
+      "bytes": 65966
+    },
+    {
+      "path": "src/claim_polygraph_ng/reporting/reports.py",
+      "sha256": "b64d345746cd143aa1bfd5db1c1ade5505b2e0ace2632e0f040260b8f4a62dce",
+      "bytes": 46635
+    },
+    {
+      "path": "artifacts/evaluations/verification-construction-v3-stage2b-final-freeze-v2.json",
+      "sha256": "1552342ae311e08a690d1b8b76f6eb23963da7f1d26a769a10c2c4d43f39fb15",
+      "bytes": 1866
+    },
+    {
+      "path": "artifacts/evaluations/verification-construction-v3-stage3-baseline-audit-v1.json",
+      "sha256": "963a3ba36b41f7b9b61a3fe71ba636de0771596aecd8f704fa90a6410f95791a",
+      "bytes": 844
+    },
+    {
+      "path": "artifacts/evaluations/verification-construction-v4-stage0-manifest-v1.json",
+      "sha256": "b074956ecc5716245e0dfab784b766f99fcbebe2234570a6f5993fa5f54f5409",
+      "bytes": 2482
+    },
+    {
+      "path": "artifacts/evaluations/verification-construction-v4-canary-budget-amendment-v1.json",
+      "sha256": "80d1738558e76dad04701f94e591a4693f8b1419bed7094333e106306c989a51",
+      "bytes": 1130
+    },
+    {
+      "path": "artifacts/evaluations/ui-stabilization-stage5-final-v1.json",
+      "sha256": "52e974f2ed31705d882cfa901c2d07b41f63128fec11df99f5a3ec63c1da8b05",
+      "bytes": 5430
+    },
+    {
+      "path": "docs/private/v5-stage0-release-reconciliation.md",
+      "sha256": "e6bf55b4d9ccaed49d593483e63ad6c1ed7e90ff22d5ac2a9f2d23ec515eb54f",
+      "bytes": 3268
+    },
+    {
+      "path": "README.md",
+      "sha256": "ac7089adfedd047733f6ede314a2865004b885948a6528fa6f952b31a258098f",
+      "bytes": 20260
+    }
+  ],
+  "v5_feature_work_authorized": true,
+  "next_stage": "V5.1 canonical per-investigation cost and telemetry ledger"
+}

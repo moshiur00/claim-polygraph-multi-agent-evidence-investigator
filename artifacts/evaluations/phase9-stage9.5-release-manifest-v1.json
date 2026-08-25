@@ -4,22 +4,22 @@
     {
       "artifact_id": "receipt_contracts",
       "path": "src/claim_polygraph_ng/domain/paid_operations.py",
-      "sha256": "819a411e6dbadd475d0620228281b28ec85ea696cf1422981be675a9971b05b9"
+      "sha256": "cb3b871026dbeff44e6ec18f6cc941395472daf5119e10ba2cecac536885225e"
     },
     {
       "artifact_id": "receipt_repository",
       "path": "src/claim_polygraph_ng/persistence/paid_operations.py",
-      "sha256": "b50e1bfb8e0d860586a8393030b4152c2cc23214420eef1f60f20bdc63dcfaa4"
+      "sha256": "3d9539408ebd83a03fef8a14bbad077f56e7104b89d283d948afa4362fe2297c"
     },
     {
       "artifact_id": "provider_decorators",
       "path": "src/claim_polygraph_ng/providers/idempotent.py",
-      "sha256": "996252153187b0b13dd7816a6e902eb24e7883001c95791abdd4939569e2da4d"
+      "sha256": "0534e36cf0ea25245ed4fb602b0542e71e14bfc3e64f8c56c72a63605282f3a3"
     },
     {
       "artifact_id": "receipt_tests",
       "path": "tests/unit/test_paid_operation_receipts.py",
-      "sha256": "cd69e8734130d7eac19e56eafce26c2f61df8af8b0fe0ddf4ffdbb44af48c7ce"
+      "sha256": "b00230f2b0926dd07d8df6f89e2182c7e34b0aaef5dbe0770fac632eb749f84f"
     },
     {
       "artifact_id": "stage9_4_manifest",

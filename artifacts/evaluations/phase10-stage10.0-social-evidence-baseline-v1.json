@@ -188,12 +188,12 @@
     {
       "artifact_id": "serpapi_adapter",
       "path": "src/claim_polygraph_ng/providers/serpapi.py",
-      "sha256": "ac90448f314383f15504a09c1fa8425d78273f4f70d4c9068cc06fb99d279c74"
+      "sha256": "44ba1afe824429e3327e3b0f0545df11dc4c9eef16ca6f049931a90c416b86c8"
     },
     {
       "artifact_id": "multi_agent_research",
       "path": "src/claim_polygraph_ng/application/multi_agent_service.py",
-      "sha256": "8ccc62ad21c1f91e9d1267c2e41c792bf6d344ba9af63cceb2e157553274c6aa"
+      "sha256": "11b113df57c13f2151502050f5e6bd64d8051e01644ed50e7729a64b1daf460b"
     },
     {
       "artifact_id": "independence_analysis",
@@ -208,7 +208,7 @@
     {
       "artifact_id": "readiness",
       "path": "src/claim_polygraph_ng/analysis/readiness.py",
-      "sha256": "b6c0b43d6c568b669d368a0fb1fe26f81a8852ee5c888efa9b2af3cdf81de207"
+      "sha256": "3473399774596bd1116d299cd42175f59ccddf4800c695903a8cb350d86da4e5"
     },
     {
       "artifact_id": "retrieval_evaluation",

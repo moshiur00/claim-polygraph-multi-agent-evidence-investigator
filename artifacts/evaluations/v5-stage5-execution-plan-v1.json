@@ -1,0 +1,98 @@
+{
+  "plan_id": "v5-stage5-execution-plan-v1",
+  "stage": "V5.5a",
+  "status": "verified_and_frozen",
+  "valid": true,
+  "supersedes": "earlier V5.5 outline that omitted the calibration split",
+  "objective": "Evaluate a frozen candidate through one-time calibration and sealed held-out quality gates without allowing evaluation data to become tuning data.",
+  "verified_against": {
+    "v5_stage3_contract_sha256": "3cc0eba6dc45e11ef7dc5af104b4f62b01fbde72d4ef59cc6826501275600230",
+    "v5_stage4_closure_sha256": "4b2389669005f224b274aaaff683412de3f3bcd1b2599468d965da8816370248",
+    "v5_stage4_closure_document_sha256": "24b71a7451bb1eb27d912f48e8574a3b5b41a24b9818218904c43e5759f8577c",
+    "v5_stage5_plan_document_sha256": "961c3e24b9e341245ae730066588196be5351af277cc25cfa557a97da4810a55"
+  },
+  "dataset_sequence": {
+    "development": 40,
+    "calibration": 20,
+    "held_out": 40,
+    "final_reviewed_corpus": 100,
+    "origin_family_isolation_required": true
+  },
+  "stages": [
+    {
+      "id": "V5.5a",
+      "name": "Contract reconciliation and execution manifest",
+      "authorization": "complete",
+      "provider_calls": 0
+    },
+    {
+      "id": "V5.5b",
+      "name": "Development-quality admission gate",
+      "authorization": "next_offline_action",
+      "provider_calls": 0
+    },
+    {
+      "id": "V5.5c",
+      "name": "Fresh calibration collection and approval",
+      "authorization": "blocked_until_V5.5b_passes"
+    },
+    {
+      "id": "V5.5d",
+      "name": "One-time calibration execution",
+      "authorization": "separate_explicit_authorization_required"
+    },
+    {
+      "id": "V5.5e",
+      "name": "Fresh sealed held-out collection and approval",
+      "authorization": "blocked_until_calibration_passes"
+    },
+    {
+      "id": "V5.5f",
+      "name": "Held-out runbook, capacity preflight and authorization",
+      "authorization": "separate_preflight_and_execution_authorizations_required"
+    },
+    {
+      "id": "V5.5g",
+      "name": "One-time sealed held-out execution",
+      "authorization": "blocked"
+    },
+    {
+      "id": "V5.5h",
+      "name": "Metric audit and failure adjudication",
+      "authorization": "only_after_preserved_execution"
+    },
+    {
+      "id": "V5.5i",
+      "name": "Closure decision",
+      "authorization": "only_after_metric_audit"
+    }
+  ],
+  "current_gate": {
+    "development_human_adjudicated_accuracy": 0.6666666666666666,
+    "frozen_accuracy_reference": 0.8,
+    "execution_admitted": false,
+    "calibration_execution_authorized": false,
+    "held_out_execution_authorized": false
+  },
+  "non_reuse": {
+    "development_only_for_tuning": true,
+    "calibration_not_used_for_tuning": true,
+    "held_out_opened_once": true,
+    "failed_held_out_preserved": true,
+    "post_exposure_changed_candidate_requires_fresh_data": true
+  },
+  "human_review": {
+    "ai_prefill_permitted": true,
+    "ai_prefill_counts_as_annotation": false,
+    "annotator": "Md Moshiur Rahman",
+    "distinct_approver": "Md Rashedul Islam",
+    "prefilled_names_count_as_approval": false
+  },
+  "execution_boundary": {
+    "provider_calls_authorized_by_plan": 0,
+    "search_calls_authorized_by_plan": 0,
+    "model_calls_authorized_by_plan": 0,
+    "paid_operations_authorized_by_plan": 0
+  },
+  "next_action": "V5.5b offline development-quality admission gate"
+}
