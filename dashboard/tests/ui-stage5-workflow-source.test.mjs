@@ -4,15 +4,16 @@ import test from "node:test";
 
 const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
 
-test("UI.5 distinguishes investigation cost from process telemetry", () => {
+test("V5.1 keeps investigation cost canonical and process telemetry operational", () => {
   assert.match(page, /CURRENT JOB USAGE/);
   assert.match(page, /CURRENT INVESTIGATION COST/);
-  assert.match(page, /API PROCESS TELEMETRY/);
   assert.match(page, /job\.investigation_id === selectedId/);
   assert.match(page, /activeJobOwnsUsage = Boolean\(job && jobActive\)/);
-  assert.match(page, /scopedJobOwnsUsage \? 0 : telemetryModelCost/);
+  assert.match(page, /job\?\.cost_ledger/);
+  assert.match(page, /process-wide telemetry is shown only in System health/);
   assert.match(page, /this submitted job only/);
-  assert.match(page, /all activity observed by this API process/);
+  assert.doesNotMatch(page, /scopedJobOwnsUsage \? 0 : telemetryModelCost/);
+  assert.doesNotMatch(page, /API PROCESS TELEMETRY/);
   assert.doesNotMatch(page, /LOCAL COST TOTAL/);
 });
 

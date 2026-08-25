@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("system architecture distinguishes accepted design from observed runtime", async () => {
+test("system architecture distinguishes accepted design from canonical runtime accounting", async () => {
   const source = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
 
   for (const required of [
@@ -11,7 +11,7 @@ test("system architecture distinguishes accepted design from observed runtime", 
     "AUTHORITY AND DATA FLOW",
     "CURRENT INVESTIGATION ENVELOPE",
     "GRAPH BUDGET COUNTERS",
-    "OBSERVED COST ACCOUNTING",
+    "CANONICAL COST LEDGER",
     "RECOVERY GUARANTEES",
     "CAPABILITY BOUNDARIES",
     "Receipt-protected paid operations",
