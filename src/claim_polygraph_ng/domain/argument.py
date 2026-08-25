@@ -51,6 +51,24 @@ class PropositionArgument(DomainModel):
     unresolved_reasons: tuple[str, ...] = ()
 
 
+class PropositionScopeBinding(DomainModel):
+    """Auditable binding of evidence and verification to one proposition.
+
+    The optional collection on :class:`ArgumentLedger` preserves loading of
+    historical v1 ledgers.  New ledgers populate it and downstream judgment may
+    rely on the proposition-local IDs instead of a claim-global evidence set.
+    """
+
+    proposition_id: UUID
+    evidence_ids: tuple[UUID, ...] = ()
+    numerical_assertion_ids: tuple[UUID, ...] = ()
+    temporal_assertion_ids: tuple[UUID, ...] = ()
+    binding_method: str = Field(
+        pattern=r"^(single_proposition|deterministic_lexical|unresolved)$"
+    )
+    unresolved_reasons: tuple[str, ...] = ()
+
+
 class ChallengeFinding(DomainModel):
     finding_id: str = Field(pattern=r"^challenge-[0-9a-f]{16}$")
     proposition_id: UUID
@@ -66,6 +84,7 @@ class ArgumentLedger(DomainModel):
     approved_evidence_ids: tuple[UUID, ...]
     propositions: tuple[MaterialProposition, ...] = Field(min_length=1)
     arguments: tuple[PropositionArgument, ...] = Field(min_length=1)
+    proposition_scope_bindings: tuple[PropositionScopeBinding, ...] = ()
     challenge_findings: tuple[ChallengeFinding, ...] = ()
     provenance_requirement_state: str | None = None
     provenance_lower_bound: int | None = Field(default=None, ge=0)
@@ -84,6 +103,10 @@ class ArgumentLedger(DomainModel):
             raise ValueError("every proposition requires exactly one argument")
         if any(item.proposition_id not in proposition_ids for item in self.challenge_findings):
             raise ValueError("challenge findings must reference a ledger proposition")
+        if self.proposition_scope_bindings:
+            scope_ids = [item.proposition_id for item in self.proposition_scope_bindings]
+            if set(scope_ids) != proposition_ids or len(scope_ids) != len(set(scope_ids)):
+                raise ValueError("scoped ledgers require exactly one binding per proposition")
         approved = set(self.approved_evidence_ids)
         referenced = {
             evidence_id
@@ -102,4 +125,11 @@ class ArgumentLedger(DomainModel):
         )
         if not referenced.issubset(approved):
             raise ValueError("ledger records may reference only approved evidence IDs")
+        scoped = {
+            evidence_id
+            for binding in self.proposition_scope_bindings
+            for evidence_id in binding.evidence_ids
+        }
+        if not scoped.issubset(approved):
+            raise ValueError("proposition bindings may reference only approved evidence IDs")
         return self

@@ -366,6 +366,65 @@ class SQLitePaidOperationLedger:
             self._save(connection, failed)
             return failed
 
+    def cancel(
+        self,
+        operation_key: str,
+        *,
+        worker_id: str,
+        unknown_cost_upper_bound_usd: float = 0.05,
+        now: datetime | None = None,
+    ) -> PaidOperationReceipt:
+        """Close a pre-call reservation or fail closed after provider execution began.
+
+        Cancellation is only known to be free before ``mark_provider_started``. Once
+        control has crossed the provider boundary, the remote operation may have
+        completed even if the local coroutine was cancelled, so the receipt becomes
+        ambiguous and requires explicit recovery authorization.
+        """
+        if unknown_cost_upper_bound_usd < 0:
+            raise ValueError("unknown cost upper bound cannot be negative")
+        instant = now or datetime.now(UTC)
+        with self._connect(immediate=True) as connection:
+            receipt = self._owned(connection, operation_key, worker_id)
+            if receipt.status is PaidReceiptStatus.RESERVED:
+                cancelled = receipt.model_copy(
+                    update={
+                        "status": PaidReceiptStatus.CANCELLED,
+                        "lease_owner": None,
+                        "lease_expires_at": None,
+                        "usage_disposition": PaidUsageDisposition.NOT_APPLICABLE,
+                        "usage_note": "Cancelled before the provider operation started.",
+                        "safe_error": "Operation cancelled before provider start.",
+                        "updated_at": instant,
+                    }
+                )
+                self._save(connection, cancelled)
+                return cancelled
+            if receipt.status is not PaidReceiptStatus.IN_PROGRESS:
+                raise PaidOperationReceiptError(
+                    "only a reserved or in-progress receipt may be cancelled"
+                )
+            ambiguous = receipt.model_copy(
+                update={
+                    "status": PaidReceiptStatus.AMBIGUOUS,
+                    "lease_owner": None,
+                    "lease_expires_at": None,
+                    "usage_disposition": PaidUsageDisposition.UNKNOWN_WITH_UPPER_BOUND,
+                    "estimated_cost_upper_bound_usd": (
+                        (receipt.estimated_cost_upper_bound_usd or 0)
+                        + unknown_cost_upper_bound_usd
+                    ),
+                    "usage_note": (
+                        "Cancellation occurred after provider start; completion and "
+                        "priced usage are unknown until explicitly reconciled."
+                    ),
+                    "safe_error": "Provider completion is unknown after cancellation.",
+                    "updated_at": instant,
+                }
+            )
+            self._save(connection, ambiguous)
+            return ambiguous
+
     def authorize_ambiguous_retry(
         self,
         operation_key: str,

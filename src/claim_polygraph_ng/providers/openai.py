@@ -76,9 +76,19 @@ class _AtomicClaimSemantics(DomainModel):
     @field_validator("reference_date", mode="before")
     @classmethod
     def normalize_year_only_reference_date(cls, value: object) -> object:
-        """Interpret a bare calendar year as its end-of-year reference date."""
-        if isinstance(value, str) and len(value) == 4 and value.isdecimal():
-            return f"{value}-12-31"
+        """Normalize explicit years and defer relative dates to runtime context.
+
+        A model may preserve words such as ``today`` from the submitted claim.
+        Converting those words here would bind them to provider-response time and
+        make restart reconstruction unstable.  Returning ``None`` lets the
+        authoritative investigation operation bind its persisted runtime date.
+        """
+        if isinstance(value, str):
+            normalized = value.strip().casefold()
+            if normalized in {"today", "now", "current", "current date"}:
+                return None
+            if len(normalized) == 4 and normalized.isdecimal():
+                return f"{normalized}-12-31"
         return value
 
 
@@ -100,7 +110,7 @@ class _VerdictSemantics(DomainModel):
 class OpenAIStructuredModelProvider:
     """Generate validated artifacts through the hosted OpenAI Responses API."""
 
-    prompt_version = "openai-responses-structured-v17"
+    prompt_version = "openai-responses-structured-v19"
 
     def __init__(
         self,
@@ -268,6 +278,7 @@ class OpenAIStructuredModelProvider:
             artifact = _assemble_evidence(cast(_EvidenceSemantics, generated), inputs)
         elif task is ModelTask.JUDGE_EVIDENCE:
             semantics = cast(_VerdictSemantics, generated)
+            semantics = _fail_closed_evidence_free_verdict(semantics)
             try:
                 artifact = Verdict(
                     claim_id=UUID(str(inputs["claim_id"])),
@@ -285,6 +296,40 @@ class OpenAIStructuredModelProvider:
         if self._last_usage is not None:
             self._last_usage = self._last_usage.model_copy(update={"output_valid": True})
         return artifact
+
+
+def _fail_closed_evidence_free_verdict(
+    semantics: _VerdictSemantics,
+) -> _VerdictSemantics:
+    """Prevent a malformed definitive verdict from failing the whole job.
+
+    Evidence identifiers are application-owned grounding references.  When the
+    model proposes an evidence-dependent label without any identifier, the safe
+    result is an explicitly review-routed unverifiable verdict—not invented IDs
+    and not a definitive evidence-free conclusion.
+    """
+    evidence_optional = {VerdictLabel.UNSUPPORTED, VerdictLabel.UNVERIFIABLE}
+    has_evidence = bool(
+        semantics.decisive_evidence_ids or semantics.contradictory_evidence_ids
+    )
+    if semantics.label in evidence_optional or has_evidence:
+        return semantics
+    reason = (
+        "The model proposed an evidence-dependent verdict without a stored "
+        "evidence identifier; the result was changed to unverifiable and routed "
+        "to human review."
+    )
+    review_reason = " ".join(
+        part for part in (semantics.review_reason, reason) if part
+    )
+    return semantics.model_copy(
+        update={
+            "label": VerdictLabel.UNVERIFIABLE,
+            "confidence": None,
+            "human_review_required": True,
+            "review_reason": review_reason,
+        }
+    )
 
 
 def _strict_openai_schema(schema: dict[str, object]) -> dict[str, object]:

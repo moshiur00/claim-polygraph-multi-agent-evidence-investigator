@@ -9,6 +9,7 @@ from claim_polygraph_ng.application import (
 )
 from claim_polygraph_ng.domain import (
     AtomicClaim,
+    AuditIssue,
     ClaimType,
     ResearchRequirement,
     ResearchRequirementKind,
@@ -62,17 +63,18 @@ def test_minimum_multi_agent_workflow_is_grounded_and_sufficient(tmp_path) -> No
     )
     assert report.assessment.decision is SufficiencyDecision.SUFFICIENT
     assert report.verdict.label is VerdictLabel.MIXED
-    assert report.audit.support_level is SupportLevel.FULL
+    assert report.audit.support_level is SupportLevel.PARTIAL
+    assert report.audit.issue_type is AuditIssue.PARTIAL_SUPPORT
     stored_ids = {item.evidence_id for item in report.consolidation.evidence}
     assert set(report.verdict.decisive_evidence_ids) <= stored_ids
     assert set(report.audit.cited_evidence_ids) <= stored_ids
-    assert search.calls == 3
+    assert search.calls == 6
     assert fetcher.calls == 0
     assert repository.get_workflow(report.investigation_id) is not None
     rendered = render_multi_agent_markdown(report)
     assert "Roles activated" in rendered
     assert "Stopping decision:** sufficient" in rendered
-    assert "Citation support:** full" in rendered
+    assert "Citation support:** partial" in rendered
 
 
 def test_completed_multi_agent_workflow_resumes_without_provider_calls(tmp_path) -> None:

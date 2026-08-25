@@ -134,6 +134,23 @@ def test_serpapi_retries_one_transient_failure() -> None:
     assert results[0].title == "Recovered result"
 
 
+def test_serpapi_enforces_end_to_end_deadline() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        del request
+        await asyncio.sleep(1)
+        return httpx.Response(200, json={"organic_results": []})
+
+    provider = SerpAPISearchProvider(
+        api_key="test-secret",
+        timeout_seconds=0.01,
+        maximum_attempts=1,
+        transport=httpx.MockTransport(handler),
+    )
+
+    with pytest.raises(SearchProviderError, match="end-to-end deadline"):
+        asyncio.run(provider.search(_request()))
+
+
 @pytest.mark.parametrize(
     ("response", "message"),
     (

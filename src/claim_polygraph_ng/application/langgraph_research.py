@@ -151,7 +151,7 @@ class LangGraphResearchFanOutWorkflow:
             for item in checkpoint.assignments
             if item.round_number == round_number and item.assignment_id not in completed_ids
         )
-        pending = _apply_shared_candidate_budget(checkpoint, pending_assignments)
+        pending = _apply_shared_operation_budget(checkpoint, pending_assignments)
         output: dict[str, Any] = {"unique_results": []}
         if pending:
             executor = ResearchExecutor(
@@ -176,7 +176,7 @@ class LangGraphResearchFanOutWorkflow:
                 assignment_id=item.assignment_id,
                 role=item.role,
                 component_id=item.component_id,
-                failure_reason="shared page/model budget exhausted before assignment",
+                failure_reason="shared search/page/model budget exhausted before assignment",
             )
             for item in pending_assignments
             if item.assignment_id not in admitted_ids
@@ -434,13 +434,25 @@ def _consumption(checkpoint: MultiAgentWorkflowCheckpoint) -> ResearchConsumptio
     )
 
 
-def _apply_shared_candidate_budget(
+def _apply_shared_operation_budget(
     checkpoint: MultiAgentWorkflowCheckpoint,
     assignments: tuple[ResearchAssignment, ...],
 ) -> tuple[ResearchAssignment, ...]:
-    """Allocate the component-wide page/model ceiling before concurrent fan-out."""
+    """Atomically admit work under shared search, page and model ceilings.
+
+    Assignments execute concurrently after this function returns.  Therefore each
+    paid-capable allowance must be reserved here, before any role can contact a
+    provider.  The deterministic round-robin allocation is conservative when a
+    shared cache later avoids an operation, but it can never oversubscribe the
+    investigation-wide budget.
+    """
     if not assignments:
         return assignments
+    consumed_searches = sum(item.search_call_count for item in checkpoint.results)
+    search_capacity = max(
+        0,
+        checkpoint.budget.maximum_search_calls - consumed_searches,
+    )
     consumed_pages = sum(item.fetch_call_count for item in checkpoint.results)
     page_capacity = max(
         0,
@@ -451,25 +463,50 @@ def _apply_shared_candidate_budget(
     candidate_capacity = page_capacity
     if checkpoint.budget.maximum_model_calls > 0:
         candidate_capacity = min(candidate_capacity, model_capacity)
-    quotient, remainder = divmod(candidate_capacity, len(assignments))
+    search_allowances = _bounded_round_robin_allowances(
+        search_capacity,
+        tuple(item.query_limit for item in assignments),
+    )
+    candidate_allowances = _bounded_round_robin_allowances(
+        candidate_capacity,
+        tuple(item.candidate_limit_per_query for item in assignments),
+    )
     bounded: list[ResearchAssignment] = []
     for index, assignment in enumerate(assignments):
-        allowance = quotient + (1 if index < remainder else 0)
+        search_allowance = search_allowances[index]
+        candidate_allowance = candidate_allowances[index]
         # A zero allowance cannot be represented by the typed assignment contract.
         # Omit it; the sufficiency controller will preserve the unmet requirement.
-        if allowance < 1:
+        if search_allowance < 1 or candidate_allowance < 1:
             continue
         bounded.append(
             assignment.model_copy(
                 update={
-                    "candidate_limit_per_query": min(
-                        assignment.candidate_limit_per_query,
-                        allowance,
-                    )
+                    "query_limit": search_allowance,
+                    "candidate_limit_per_query": candidate_allowance,
                 }
             )
         )
     return tuple(bounded)
+
+
+def _bounded_round_robin_allowances(
+    capacity: int,
+    requested: tuple[int, ...],
+) -> tuple[int, ...]:
+    """Distribute a shared integer capacity without exceeding any request."""
+    allowances = [0] * len(requested)
+    remaining = max(0, capacity)
+    while remaining and any(
+        allowance < limit for allowance, limit in zip(allowances, requested, strict=True)
+    ):
+        for index, limit in enumerate(requested):
+            if remaining == 0:
+                break
+            if allowances[index] < limit:
+                allowances[index] += 1
+                remaining -= 1
+    return tuple(allowances)
 
 
 def _sufficiency_context(

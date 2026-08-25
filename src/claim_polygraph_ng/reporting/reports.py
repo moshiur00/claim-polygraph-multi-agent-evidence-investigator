@@ -16,6 +16,7 @@ from claim_polygraph_ng.domain import (
     ComplexInvestigationReport,
     ComplexWorkflowCheckpoint,
     ContextVerification,
+    ControlledCandidateIntegrationRecord,
     DistributionMedium,
     Evidence,
     EvidenceDispositionRecord,
@@ -31,6 +32,7 @@ from claim_polygraph_ng.domain import (
     PublicationGateStatus,
     ReportAssertionSection,
     SentenceAudit,
+    ShadowReconciliationObservation,
     SocialEvidencePolicyResult,
     Source,
     TraceEvent,
@@ -134,6 +136,16 @@ def load_report(
         ArtifactType.EVIDENCE_DISPOSITION,
         EvidenceDispositionRecord,
     )
+    shadow_reconciliations = repository.list_artifacts(
+        investigation_id,
+        ArtifactType.SHADOW_RECONCILIATION,
+        ShadowReconciliationObservation,
+    )
+    controlled_candidate_integrations = repository.list_artifacts(
+        investigation_id,
+        ArtifactType.CONTROLLED_CANDIDATE_INTEGRATION,
+        ControlledCandidateIntegrationRecord,
+    )
 
     missing = [
         name
@@ -207,6 +219,14 @@ def load_report(
         ),
         social_evidence_policy=(
             social_evidence_policies[-1] if social_evidence_policies else None
+        ),
+        shadow_reconciliation=(
+            shadow_reconciliations[-1] if shadow_reconciliations else None
+        ),
+        controlled_candidate_integration=(
+            controlled_candidate_integrations[-1]
+            if controlled_candidate_integrations
+            else None
         ),
     )
 
@@ -459,11 +479,31 @@ def render_publishable_markdown(
     events: tuple[TraceEvent, ...],
 ) -> str:
     """Render only after the complete material-sentence publication gate passes."""
-    assurance = report.effective_full_report_assurance or report.full_report_assurance
+    effective_evidence = apply_evidence_dispositions(
+        report.evidence, report.evidence_dispositions
+    )
+    current_integrity = assess_evidence_packet(
+        report.evidence,
+        claim_text=report.claim.text,
+        decisive_evidence_ids=report.verdict.decisive_evidence_ids,
+        dispositions=report.evidence_dispositions,
+    )
+    current_citation_ids = tuple(
+        item.evidence_id for item in current_integrity if item.citation_eligible
+    )
+    assurance = (
+        reassess_full_report_assurance(
+            historical=report.full_report_assurance,
+            evidence=effective_evidence,
+            approved_evidence_ids=current_citation_ids,
+        )
+        if report.full_report_assurance is not None
+        else report.effective_full_report_assurance
+    )
     decision = report.publication_decision
     integrity_blockers = tuple(
         assessment
-        for assessment in report.evidence_integrity
+        for assessment in current_integrity
         if assessment.publication_blocking
     )
     if integrity_blockers:
@@ -530,6 +570,54 @@ def render_markdown(
         f"- **Maximum pages:** {report.plan.maximum_pages_fetched}",
         "",
     ]
+    if report.shadow_reconciliation is not None:
+        shadow = report.shadow_reconciliation
+        candidate = (
+            shadow.candidate_verdict.value
+            if shadow.candidate_verdict is not None
+            else "not evaluable"
+        )
+        lines.extend(
+            [
+                "## Development shadow reconciliation",
+                "",
+                "> Observational only. This candidate did not change the verdict, "
+                "publication status, or human-review route.",
+                "",
+                f"- **Current authoritative verdict:** {shadow.authoritative_verdict.value}",
+                f"- **V5.4l candidate verdict:** {candidate}",
+                f"- **Candidate status:** {shadow.status.value}",
+                f"- **Current publication status:** "
+                f"{shadow.authoritative_publication_status.value}",
+                f"- **Current human-review route:** "
+                f"{'required' if shadow.authoritative_review_required else 'not required'}",
+                f"- **Stances reclassified in shadow:** "
+                f"{shadow.stance_reclassification_count}",
+                "",
+            ]
+        )
+    if report.controlled_candidate_integration is not None:
+        controlled = report.controlled_candidate_integration
+        recommendation = (
+            controlled.candidate_recommendation.value
+            if controlled.candidate_recommendation is not None
+            else "withheld"
+        )
+        lines.extend(
+            [
+                "## Guarded development candidate",
+                "",
+                "> Admitted only for controlled development comparison. It cannot "
+                "change the authoritative verdict, review route, evidence, publication "
+                "status, or trigger a paid operation.",
+                "",
+                f"- **Admission status:** {controlled.status.value}",
+                f"- **Candidate recommendation:** {recommendation}",
+                f"- **Policy:** `{controlled.policy_id}`",
+                f"- **Reason codes:** {_joined(controlled.reason_codes)}",
+                "",
+            ]
+        )
     if report.evidence_dispositions:
         lines.extend(
             [

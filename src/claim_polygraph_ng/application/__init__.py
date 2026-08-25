@@ -9,6 +9,11 @@ from claim_polygraph_ng.application.complex_investigation_service import (
     ComplexInvestigationService,
     ComplexWorkflowInterrupted,
 )
+from claim_polygraph_ng.application.controlled_candidate import (
+    ControlledCandidateGateError,
+    build_controlled_candidate_record,
+    load_controlled_candidate_policy,
+)
 from claim_polygraph_ng.application.investigation_service import (
     BudgetExceededError,
     DocumentRetrievalError,
@@ -73,6 +78,7 @@ __all__ = [
     "ClaimExtractionService",
     "ComplexInvestigationService",
     "ComplexWorkflowInterrupted",
+    "ControlledCandidateGateError",
     "DeterministicArgumentWorker",
     "DeterministicResearchWorker",
     "DirectInvestigationOrchestrator",
@@ -104,6 +110,8 @@ __all__ = [
     "SharedResearchOperations",
     "StructuredResearchWorker",
     "UnguardedPaidResearchError",
+    "build_controlled_candidate_record",
+    "load_controlled_candidate_policy",
     "parse_orchestrator_mode",
     "preflight_original_source_resolution",
 ]

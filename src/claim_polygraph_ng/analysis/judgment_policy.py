@@ -14,13 +14,17 @@ from claim_polygraph_ng.domain.social_constraints import SocialEvidencePolicyRes
 JUDGMENT_POLICY_VERSION = "judgment-policy-v1"
 
 _ALLOWED = {
-    PropositionResolution.SUPPORTED: (VerdictLabel.SUPPORTED,),
+    PropositionResolution.SUPPORTED: (
+        VerdictLabel.SUPPORTED,
+        VerdictLabel.MOSTLY_SUPPORTED,
+    ),
     PropositionResolution.CONTRADICTED: (
         VerdictLabel.CONTRADICTED,
         VerdictLabel.OUTDATED,
         VerdictLabel.MISLEADING,
     ),
     PropositionResolution.QUALIFIED: (
+        VerdictLabel.MOSTLY_SUPPORTED,
         VerdictLabel.MIXED,
         VerdictLabel.MISLEADING,
     ),
@@ -41,6 +45,13 @@ _INCOMPATIBLE_REASON = {
     PropositionResolution.QUALIFIED: JudgmentReasonCode.LABEL_INCOMPATIBLE_WITH_QUALIFIED,
     PropositionResolution.UNRESOLVED: JudgmentReasonCode.LABEL_INCOMPATIBLE_WITH_UNRESOLVED,
 }
+
+
+def allowed_labels_for_resolution(
+    resolution: PropositionResolution,
+) -> tuple[VerdictLabel, ...]:
+    """Expose the frozen taxonomy matrix for audits and typed clients."""
+    return _ALLOWED[resolution]
 
 
 def enforce_judgment_policy(

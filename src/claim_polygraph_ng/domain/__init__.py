@@ -18,6 +18,7 @@ from claim_polygraph_ng.domain.argument import (
     MaterialProposition,
     PropositionArgument,
     PropositionResolution,
+    PropositionScopeBinding,
 )
 from claim_polygraph_ng.domain.citation import (
     AssertionEvidenceLink,
@@ -62,6 +63,11 @@ from claim_polygraph_ng.domain.construction_eligibility import (
     ConstructionEligibilityPacket,
     ConstructionEligibilityReason,
     ConstructionEligibilityRoute,
+)
+from claim_polygraph_ng.domain.controlled_candidate import (
+    ControlledCandidateIntegrationPolicy,
+    ControlledCandidateIntegrationRecord,
+    ControlledCandidateIntegrationStatus,
 )
 from claim_polygraph_ng.domain.enums import (
     AuditIssue,
@@ -249,6 +255,11 @@ from claim_polygraph_ng.domain.research import (
     SufficiencyContext,
     SufficiencyDecision,
 )
+from claim_polygraph_ng.domain.shadow_reconciliation import (
+    ShadowReconciliationObservation,
+    ShadowReconciliationStatus,
+    ShadowStanceObservation,
+)
 from claim_polygraph_ng.domain.social import (
     ProviderResultMetadata,
     SocialAccountIdentity,
@@ -380,6 +391,9 @@ __all__ = [
     "ContextValueObservation",
     "ContextValueOrigin",
     "ContextVerification",
+    "ControlledCandidateIntegrationPolicy",
+    "ControlledCandidateIntegrationRecord",
+    "ControlledCandidateIntegrationStatus",
     "DatePrecision",
     "DistributionMedium",
     "DurableAssignmentReference",
@@ -468,6 +482,7 @@ __all__ = [
     "PassageHygieneStatus",
     "PropositionArgument",
     "PropositionResolution",
+    "PropositionScopeBinding",
     "ProvenanceDependency",
     "ProvenanceFamily",
     "ProvenanceQualityDimension",
@@ -507,6 +522,9 @@ __all__ = [
     "SearchRequest",
     "SearchResult",
     "SentenceAudit",
+    "ShadowReconciliationObservation",
+    "ShadowReconciliationStatus",
+    "ShadowStanceObservation",
     "SocialAccountIdentity",
     "SocialAccountType",
     "SocialArchiveReference",

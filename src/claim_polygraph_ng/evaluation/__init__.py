@@ -282,6 +282,11 @@ from claim_polygraph_ng.evaluation.telemetry_gate import (
     TelemetryGateResult,
     run_telemetry_gate,
 )
+from claim_polygraph_ng.evaluation.v5_contract import (
+    V5EvaluationContract,
+    load_v5_evaluation_contract,
+    verify_v5_evaluation_contract,
+)
 
 __all__ = [
     "AI_REVIEW_PROMPT_VERSION",
@@ -409,6 +414,7 @@ __all__ = [
     "TemporalRelationCaseResult",
     "TemporalRelationEvaluation",
     "TemporalRelationFixture",
+    "V5EvaluationContract",
     "audit_classifier_result",
     "audit_phase3_gates",
     "audit_phase4_gates",
@@ -476,6 +482,7 @@ __all__ = [
     "load_semantic_passage_evaluation",
     "load_source_quality_calibration",
     "load_temporal_benchmark",
+    "load_v5_evaluation_contract",
     "merge_complex_evaluations",
     "review_benchmark_cases",
     "run_complex_evaluation",
@@ -494,4 +501,5 @@ __all__ = [
     "verify_phase5_manifest",
     "verify_phase6_manifest",
     "verify_phase7_manifest",
+    "verify_v5_evaluation_contract",
 ]

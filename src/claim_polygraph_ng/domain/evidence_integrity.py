@@ -128,7 +128,7 @@ def assess_evidence_integrity(
     excluded_use = evidence.evidentiary_use in {
         EvidentiaryUse.EXCLUDED,
         EvidentiaryUse.DISCOVERY_LEAD,
-    }
+    } or evidence.stance.value == "irrelevant"
     if excluded_use:
         reason_codes.append("evidentiary_use_not_argument_eligible")
     argument_eligible = not contaminated and not excluded_use

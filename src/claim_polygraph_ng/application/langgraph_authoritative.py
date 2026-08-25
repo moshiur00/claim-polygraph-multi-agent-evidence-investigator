@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextvars import ContextVar
+from datetime import UTC, datetime
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, TypedDict
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
@@ -194,13 +195,30 @@ class AuthoritativeFixtureLangGraphWorkflow:
                         snapshot = await graph.aget_state(config)
                     else:
                         snapshot = before
-                        values = before.values
+                        values = dict(before.values)
+                        persisted = self._state_repository.latest(thread_id)
+                        if persisted is not None:
+                            values["authoritative_state"] = persisted.model_dump(mode="json")
                 else:
+                    self._service.begin_investigation_execution()
                     values = await graph.ainvoke(
                         {"thread_id": thread_id, "claim_text": claim_text},
                         config=config,
                     )
                     snapshot = await graph.aget_state(config)
+        except Exception as error:
+            # A provider-capable node may fail after its receipt ledger has
+            # advanced but before the node can emit its normal checkpoint.  The
+            # ledger is the payment authority, so reconcile those identities into
+            # the append-only graph state before surfacing the original failure.
+            try:
+                self._reconcile_paid_receipts(thread_id)
+            except Exception as reconciliation_error:
+                error.add_note(
+                    "Paid-receipt checkpoint reconciliation also failed: "
+                    f"{type(reconciliation_error).__name__}"
+                )
+            raise
         finally:
             self._safe_boundary.reset(boundary_token)
         return self._result(values, snapshot)
@@ -305,7 +323,8 @@ class AuthoritativeFixtureLangGraphWorkflow:
         operation: AuthoritativeOperation,
         **updates: Any,
     ) -> dict[str, Any]:
-        prior = AuthoritativeInvestigationGraphState.model_validate(graph["authoritative_state"])
+        prior = self._latest_checkpoint_base(graph)
+        receipts = self._current_paid_receipts(prior.investigation_id)
         state = prior.model_copy(
             update={
                 "checkpoint_sequence": prior.checkpoint_sequence + 1,
@@ -313,6 +332,7 @@ class AuthoritativeFixtureLangGraphWorkflow:
                 "completed_operations": (*prior.completed_operations, operation),
                 "operation_versions": {**prior.operation_versions, operation: 1},
                 **updates,
+                "paid_receipts": receipts,
             }
         )
         state = AuthoritativeInvestigationGraphState.model_validate(state.model_dump())
@@ -330,12 +350,14 @@ class AuthoritativeFixtureLangGraphWorkflow:
         **updates: Any,
     ) -> dict[str, Any]:
         """Append routing/review progress without repeating an operation."""
-        prior = AuthoritativeInvestigationGraphState.model_validate(graph["authoritative_state"])
+        prior = self._latest_checkpoint_base(graph)
+        receipts = self._current_paid_receipts(prior.investigation_id)
         state = prior.model_copy(
             update={
                 "checkpoint_sequence": prior.checkpoint_sequence + 1,
                 "phase": phase,
                 **updates,
+                "paid_receipts": receipts,
             }
         )
         state = AuthoritativeInvestigationGraphState.model_validate(state.model_dump())
@@ -344,6 +366,56 @@ class AuthoritativeFixtureLangGraphWorkflow:
         if boundary is not None:
             boundary()
         return {"authoritative_state": state.model_dump(mode="json")}
+
+    def _current_paid_receipts(
+        self, investigation_id: UUID
+    ) -> tuple[PaidOperationReceiptReference, ...]:
+        ledger = self._service.paid_operation_ledger
+        if ledger is None and self._research_adapter is not None:
+            ledger = self._research_adapter.paid_operation_ledger
+        return (
+            _receipt_references(ledger.list_receipts(investigation_id))
+            if ledger is not None
+            else ()
+        )
+
+    def _latest_checkpoint_base(
+        self,
+        graph: _GraphState,
+    ) -> AuthoritativeInvestigationGraphState:
+        """Adopt a failure-reconciliation checkpoint before the next append."""
+        graph_state = AuthoritativeInvestigationGraphState.model_validate(
+            graph["authoritative_state"]
+        )
+        persisted = self._state_repository.latest(graph_state.thread_id)
+        if (
+            persisted is not None
+            and persisted.checkpoint_sequence > graph_state.checkpoint_sequence
+        ):
+            return persisted
+        return graph_state
+
+    def _reconcile_paid_receipts(
+        self,
+        thread_id: str,
+    ) -> AuthoritativeInvestigationGraphState | None:
+        """Append missing durable receipt references after an interrupted node."""
+        prior = self._state_repository.latest(thread_id)
+        if prior is None:
+            return None
+        receipts = self._current_paid_receipts(prior.investigation_id)
+        if receipts == prior.paid_receipts:
+            return prior
+        state = prior.model_copy(
+            update={
+                "checkpoint_sequence": prior.checkpoint_sequence + 1,
+                "paid_receipts": receipts,
+                "updated_at": datetime.now(UTC),
+            }
+        )
+        state = AuthoritativeInvestigationGraphState.model_validate(state.model_dump())
+        self._state_repository.append(state)
+        return state
 
 
 def _build_graph(workflow: AuthoritativeFixtureLangGraphWorkflow, checkpointer):
@@ -902,6 +974,12 @@ def _build_graph(workflow: AuthoritativeFixtureLangGraphWorkflow, checkpointer):
                 state.investigation_id,
                 ArtifactType.SOCIAL_EVIDENCE_POLICY,
                 SocialEvidencePolicyResult,
+            ),
+            _one(
+                workflow._investigations,
+                state.investigation_id,
+                ArtifactType.FULL_REPORT_ASSURANCE,
+                FullReportCitationAssurance,
             ),
         )
         reference = _ref(state, ArtifactType.READINESS, claim.claim_id)
@@ -1595,10 +1673,21 @@ def _receipt_references(receipts):
     return tuple(
         PaidOperationReceiptReference(
             receipt_id=item.receipt_id,
-            operation=AuthoritativeOperation.EXECUTE_RESEARCH,
+            operation=_receipt_operation(item.spec.node_id),
             provider=item.spec.provider,
             canonical_input_sha256=item.spec.canonical_input_sha256,
             status=PaidOperationReceiptStatus(item.status.value),
         )
         for item in receipts
     )
+
+
+def _receipt_operation(node_id: str) -> AuthoritativeOperation:
+    try:
+        return AuthoritativeOperation(node_id)
+    except ValueError:
+        prefix = node_id.split(":", 1)[0]
+        try:
+            return AuthoritativeOperation(prefix)
+        except ValueError:
+            return AuthoritativeOperation.EXECUTE_RESEARCH

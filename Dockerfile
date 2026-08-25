@@ -13,6 +13,8 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml README.md ./
 COPY src ./src
+COPY artifacts/evaluations/v5-stage4p-human-shadow-adjudication-v1.json \
+  ./artifacts/evaluations/v5-stage4p-human-shadow-adjudication-v1.json
 RUN pip install --no-cache-dir .
 RUN mkdir -p /app/data
 

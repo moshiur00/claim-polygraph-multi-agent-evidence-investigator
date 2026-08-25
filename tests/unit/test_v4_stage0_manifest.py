@@ -12,7 +12,6 @@ from claim_polygraph_ng.evaluation.v4_manifest import (
     verify_v4_manifest,
 )
 
-
 ROOT = Path(__file__).parents[2]
 MANIFEST = (
     ROOT

@@ -11,6 +11,9 @@ from claim_polygraph_ng.application import (
     ResearchExecutor,
     SharedResearchOperations,
 )
+from claim_polygraph_ng.application.langgraph_research import (
+    _apply_shared_operation_budget,
+)
 from claim_polygraph_ng.domain import (
     AtomicClaim,
     ClaimType,
@@ -265,6 +268,102 @@ def test_one_role_failure_is_checkpointed_and_other_roles_survive(tmp_path) -> N
     assert len(report.consolidation.evidence) >= 1
     assert report.unresolved_requirement_ids
     assert sum(item.successful for item in report.role_metrics) == 2
+
+
+def test_shared_search_budget_is_admitted_before_concurrent_fanout(tmp_path) -> None:
+    repository = SQLiteResearchRepository(tmp_path / "search-admission.db")
+    repository.initialize()
+    claim = _claim()
+    requirements = _requirements(claim.claim_id)
+    budget = ResearchBudget(
+        maximum_rounds=1,
+        maximum_concurrent_roles=3,
+        maximum_role_activations_per_component=3,
+        maximum_queries_per_role_per_round=2,
+        maximum_search_calls=4,
+        maximum_model_calls=0,
+        maximum_cost_usd=0,
+    )
+    route = route_research_roles(
+        ResearchRoutingRequest(
+            investigation_id=uuid4(),
+            parent_claim_id=claim.claim_id,
+            component_id=claim.claim_id,
+            claim_text=claim.text,
+            retained_context=claim.retained_context,
+            claim_types=frozenset({claim.claim_type}),
+            requirements=requirements,
+            budget=budget,
+        )
+    )
+    checkpoint = MultiAgentWorkflowCheckpoint(
+        investigation_id=route.assignments[0].investigation_id,
+        claim=claim,
+        requirements=requirements,
+        budget=budget,
+        stage=MultiAgentWorkflowStage.PLANNED,
+        assignments=route.assignments,
+    )
+
+    admitted = _apply_shared_operation_budget(checkpoint, route.assignments)
+
+    assert len(admitted) == len(route.assignments)
+    assert sum(item.query_limit for item in admitted) == 4
+    assert sum(item.query_limit for item in admitted) <= budget.maximum_search_calls
+    assert all(
+        admitted_item.query_limit <= requested_item.query_limit
+        for admitted_item, requested_item in zip(admitted, route.assignments, strict=True)
+    )
+
+
+def test_search_admission_accounts_for_prior_round_consumption(tmp_path) -> None:
+    del tmp_path
+    claim = _claim()
+    requirements = _requirements(claim.claim_id)
+    budget = ResearchBudget(
+        maximum_rounds=1,
+        maximum_concurrent_roles=3,
+        maximum_role_activations_per_component=3,
+        maximum_search_calls=4,
+        maximum_model_calls=0,
+        maximum_cost_usd=0,
+    )
+    route = route_research_roles(
+        ResearchRoutingRequest(
+            investigation_id=uuid4(),
+            parent_claim_id=claim.claim_id,
+            component_id=claim.claim_id,
+            claim_text=claim.text,
+            retained_context=claim.retained_context,
+            claim_types=frozenset({claim.claim_type}),
+            requirements=requirements,
+            budget=budget,
+        )
+    )
+    prior = ResearchResult(
+        assignment_id=route.assignments[0].assignment_id,
+        role=route.assignments[0].role,
+        component_id=claim.claim_id,
+        query_ids=(uuid4(), uuid4(), uuid4()),
+        search_call_count=3,
+        fetch_call_count=0,
+        model_call_count=0,
+        estimated_cost_usd=0,
+        duration_seconds=0,
+    )
+    checkpoint = MultiAgentWorkflowCheckpoint(
+        investigation_id=route.assignments[0].investigation_id,
+        claim=claim,
+        requirements=requirements,
+        budget=budget,
+        stage=MultiAgentWorkflowStage.PLANNED,
+        assignments=route.assignments,
+        results=(prior,),
+    )
+
+    admitted = _apply_shared_operation_budget(checkpoint, route.assignments[1:])
+
+    assert sum(item.query_limit for item in admitted) == 1
 
 
 def test_mid_round_restart_reuses_completed_assignment_and_finishes_fanout(

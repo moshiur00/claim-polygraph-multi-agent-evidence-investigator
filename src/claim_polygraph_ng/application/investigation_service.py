@@ -13,8 +13,12 @@ from claim_polygraph_ng.analysis import (
     analyze_source_independence,
     assure_full_report,
     build_argument_ledger,
+    build_shadow_reconciliation_observation_safe,
     calculate_judgment_readiness,
+    correct_explicit_affirmation_stances,
     enforce_judgment_policy,
+    normalize_independence_plan,
+    reassess_full_report_assurance,
     verify_claim_context,
 )
 from claim_polygraph_ng.analysis.investigation_provenance import (
@@ -25,11 +29,15 @@ from claim_polygraph_ng.analysis.social_attribution import (
     source_from_search_result,
 )
 from claim_polygraph_ng.analysis.verification_bridge import bridge_legacy_verification
+from claim_polygraph_ng.application.controlled_candidate import (
+    build_controlled_candidate_record,
+)
 from claim_polygraph_ng.config import RuntimePolicy
 from claim_polygraph_ng.domain import (
     ArtifactType,
     AtomicClaim,
     ContextVerification,
+    ControlledCandidateIntegrationPolicy,
     Evidence,
     EvidenceStance,
     ExtractionStatus,
@@ -65,6 +73,7 @@ from claim_polygraph_ng.domain.citation import (
     ReviewRoutingDecision,
 )
 from claim_polygraph_ng.domain.judgment import JudgmentPolicyTrace
+from claim_polygraph_ng.domain.operations import AuthoritativeOperation
 from claim_polygraph_ng.domain.provenance import InvestigationProvenance
 from claim_polygraph_ng.domain.publication import (
     AuthoritativePublicationDecision,
@@ -74,7 +83,11 @@ from claim_polygraph_ng.domain.readiness import JudgmentReadiness
 from claim_polygraph_ng.domain.social_constraints import SocialEvidencePolicyResult
 from claim_polygraph_ng.domain.verification import VerificationPacketV2
 from claim_polygraph_ng.persistence import InvestigationRepository
+from claim_polygraph_ng.persistence.paid_operations import SQLitePaidOperationLedger
 from claim_polygraph_ng.providers import (
+    IdempotentContentFetcher,
+    IdempotentSearchProvider,
+    IdempotentStructuredModelProvider,
     ModelOutputError,
     ModelUnavailableError,
     SearchProvider,
@@ -103,6 +116,26 @@ _RESEARCH_QUERY_PREFIXES = {
     ResearchPath.ACADEMIC: "peer reviewed academic evidence",
     ResearchPath.CONTRADICTION: "counterevidence limitations exceptions",
 }
+
+
+def _receipt_worker_id(investigation_id: UUID) -> str:
+    return f"investigation-service:{investigation_id}"
+
+
+def _model_operation(task: ModelTask) -> AuthoritativeOperation:
+    return {
+        ModelTask.NORMALIZE_CLAIM: AuthoritativeOperation.NORMALIZE_CLAIM,
+        ModelTask.DECOMPOSE_CLAIM: AuthoritativeOperation.NORMALIZE_CLAIM,
+        ModelTask.PLAN_INVESTIGATION: AuthoritativeOperation.PLAN_INVESTIGATION,
+        ModelTask.CLASSIFY_EVIDENCE: AuthoritativeOperation.EXECUTE_RESEARCH,
+        ModelTask.JUDGE_EVIDENCE: AuthoritativeOperation.DRAFT_VERDICT,
+        ModelTask.AUDIT_SENTENCE: AuthoritativeOperation.AUDIT_CITATIONS,
+        ModelTask.CLASSIFY_PROVENANCE_RELATIONSHIP: (AuthoritativeOperation.ANALYZE_PROVENANCE),
+        ModelTask.ASSIST_VERIFICATION_CONSTRUCTION: (AuthoritativeOperation.VERIFY_CONTEXT),
+        ModelTask.REVIEW_ANNOTATION: AuthoritativeOperation.ROUTE_REVIEW,
+        ModelTask.REVIEW_CRITIQUE: AuthoritativeOperation.ROUTE_REVIEW,
+        ModelTask.EVALUATE_PASSAGE: AuthoritativeOperation.EXECUTE_RESEARCH,
+    }[task]
 
 
 def _anchor_claim_to_user_text(claim: AtomicClaim, original_text: str) -> AtomicClaim:
@@ -251,12 +284,30 @@ class InvestigationService:
         search_provider: SearchProvider,
         content_fetcher: ContentFetcher | None = None,
         runtime_policy: RuntimePolicy | None = None,
+        paid_operation_ledger: SQLitePaidOperationLedger | None = None,
+        receipt_guard_model: bool = False,
+        receipt_guard_search: bool = False,
+        receipt_guard_fetch: bool = False,
+        shadow_reconciliation_enabled: bool = False,
+        controlled_candidate_policy: ControlledCandidateIntegrationPolicy | None = None,
     ) -> None:
         self._repository = repository
         self._model_provider = model_provider
         self._search_provider = search_provider
         self._content_fetcher = content_fetcher
         self._policy = runtime_policy or RuntimePolicy()
+        self._paid_operation_ledger = paid_operation_ledger
+        self._receipt_guard_model = receipt_guard_model
+        self._receipt_guard_search = receipt_guard_search
+        self._receipt_guard_fetch = receipt_guard_fetch
+        self._shadow_reconciliation_enabled = shadow_reconciliation_enabled
+        self._controlled_candidate_policy = controlled_candidate_policy
+        if controlled_candidate_policy is not None and not shadow_reconciliation_enabled:
+            raise ValueError("controlled candidate integration requires shadow reconciliation")
+        if any((receipt_guard_model, receipt_guard_search, receipt_guard_fetch)) and (
+            paid_operation_ledger is None
+        ):
+            raise ValueError("receipt-guarded operations require a paid-operation ledger")
         self._llm_calls = 0
         self._search_calls = 0
         self._pages_fetched = 0
@@ -267,6 +318,24 @@ class InvestigationService:
     def model_usage(self) -> tuple[ModelCallUsage, ...]:
         """Return metered model calls captured during the latest investigation."""
         return tuple(self._model_usage)
+
+    @property
+    def paid_operation_ledger(self) -> SQLitePaidOperationLedger | None:
+        """Expose the shared receipt authority to the durable orchestrator."""
+        return self._paid_operation_ledger
+
+    def begin_investigation_execution(self) -> None:
+        """Open a fresh per-investigation runtime-budget accounting scope.
+
+        The service instance is intentionally long-lived in the API process, while
+        these counters belong to one investigation. Durable paid-operation receipts
+        remain authoritative across restart and are not cleared here.
+        """
+        self._llm_calls = 0
+        self._search_calls = 0
+        self._pages_fetched = 0
+        self._model_usage = []
+        self._active_page_limit = self._policy.budget.maximum_pages_fetched
 
     async def investigate(
         self,
@@ -282,11 +351,7 @@ class InvestigationService:
             raise ValueError("prepared component claim must retain its parent claim ID")
         if (prepared_claim is None) != (parent_investigation_id is None):
             raise ValueError("prepared_claim and parent_investigation_id must be supplied together")
-        self._llm_calls = 0
-        self._search_calls = 0
-        self._pages_fetched = 0
-        self._model_usage = []
-        self._active_page_limit = self._policy.budget.maximum_pages_fetched
+        self.begin_investigation_execution()
         investigation = self.create_investigation(
             claim_text,
             prepared_claim=prepared_claim,
@@ -321,6 +386,10 @@ class InvestigationService:
                 verification_packet,
                 provenance,
             )
+            if len(argument_ledger.propositions) == 1:
+                evidence_items, _ = correct_explicit_affirmation_stances(
+                    argument_ledger.propositions[0], evidence_items
+                )
             defender = self.construct_defender_argument(argument_ledger)
             challenger = self.construct_challenger_argument(argument_ledger)
             argument_ledger = self.reconcile_arguments(defender, challenger)
@@ -376,6 +445,7 @@ class InvestigationService:
                 audit,
                 verdict,
                 social_evidence_policy,
+                full_report_assurance,
             )
             publication_decision = self.assess_publication(
                 investigation,
@@ -475,6 +545,7 @@ class InvestigationService:
             InvestigationPlan,
             {"claim_id": str(claim.claim_id), "claim_text": claim.text},
         )
+        plan = normalize_independence_plan(claim, plan)
         self._save_artifact(investigation, ArtifactType.PLAN, claim.claim_id, plan)
         return investigation, plan
 
@@ -537,13 +608,9 @@ class InvestigationService:
             stage=InvestigationStage.RESEARCH,
         )
         for source in sources:
-            self._save_artifact(
-                investigation, ArtifactType.SOURCE, source.source_id, source
-            )
+            self._save_artifact(investigation, ArtifactType.SOURCE, source.source_id, source)
         for item in evidence:
-            self._save_artifact(
-                investigation, ArtifactType.EVIDENCE, item.evidence_id, item
-            )
+            self._save_artifact(investigation, ArtifactType.EVIDENCE, item.evidence_id, item)
         self._save_artifact(
             investigation,
             ArtifactType.INDEPENDENCE,
@@ -646,6 +713,27 @@ class InvestigationService:
             verification=verification,
             provenance=provenance,
         )
+        if len(ledger.propositions) == 1:
+            corrected_evidence, corrections = correct_explicit_affirmation_stances(
+                ledger.propositions[0], evidence
+            )
+            if corrections:
+                originals = {item.evidence_id: item for item in evidence}
+                for item in corrected_evidence:
+                    if item != originals[item.evidence_id]:
+                        self._save_artifact(
+                            investigation,
+                            ArtifactType.EVIDENCE,
+                            item.evidence_id,
+                            item,
+                        )
+                ledger = build_argument_ledger(
+                    claim=claim,
+                    evidence=corrected_evidence,
+                    verification=verification,
+                    provenance=provenance,
+                    propositions=ledger.propositions,
+                )
         self._save_artifact(
             investigation,
             ArtifactType.ARGUMENT_LEDGER,
@@ -765,9 +853,7 @@ class InvestigationService:
             temporal_status=context.temporal.status.value,
         )
         verdict = _enforce_evidence_label_consistency(verdict, evidence)
-        policy_candidate, policy = enforce_judgment_policy(
-            verdict, ledger, social_policy
-        )
+        policy_candidate, policy = enforce_judgment_policy(verdict, ledger, social_policy)
         if social_policy is not None and social_policy.requires_human_review:
             verdict = policy_candidate
         else:
@@ -845,6 +931,23 @@ class InvestigationService:
                 or revision == verdict.concise_explanation
             ):
                 break
+            if self._llm_calls >= self._policy.budget.maximum_llm_calls:
+                self._event(
+                    investigation,
+                    TraceEventType.STATUS_CHANGED,
+                    (
+                        "Optional citation revision skipped because the model-call "
+                        "budget was exhausted."
+                    ),
+                    {
+                        "operation": AuthoritativeOperation.AUDIT_CITATIONS.value,
+                        "revision_skipped_reason": "model_budget_exhausted",
+                        "model_calls_consumed": self._llm_calls,
+                        "maximum_model_calls": self._policy.budget.maximum_llm_calls,
+                        "publication_semantics": "fail_closed",
+                    },
+                )
+                break
             verdict = Verdict.model_validate(
                 {**verdict.model_dump(), "concise_explanation": revision}
             )
@@ -896,6 +999,7 @@ class InvestigationService:
         audit: SentenceAudit,
         verdict: Verdict,
         social_policy: SocialEvidencePolicyResult | None = None,
+        full_report_assurance: FullReportCitationAssurance | None = None,
     ) -> JudgmentReadiness:
         """Calculate and persist deterministic judgment readiness."""
         readiness = calculate_judgment_readiness(
@@ -905,6 +1009,7 @@ class InvestigationService:
             audits=(audit,),
             unresolved_question_count=len(verdict.unresolved_questions),
             social_policy=social_policy,
+            full_report_assurance=full_report_assurance,
         )
         self._save_artifact(
             investigation,
@@ -1011,17 +1116,55 @@ class InvestigationService:
                 "evidence_count": len(evidence_items),
             },
         )
+        evidence_integrity = assess_evidence_packet(
+            evidence_items,
+            claim_text=claim.text,
+            decisive_evidence_ids=verdict.decisive_evidence_ids,
+        )
+        effective_assurance = reassess_full_report_assurance(
+            historical=full_report_assurance,
+            evidence=evidence_items,
+            approved_evidence_ids=tuple(
+                item.evidence_id for item in evidence_integrity if item.citation_eligible
+            ),
+        )
+        shadow_reconciliation = None
+        controlled_candidate_integration = None
+        if self._shadow_reconciliation_enabled:
+            shadow_reconciliation = build_shadow_reconciliation_observation_safe(
+                investigation=investigation,
+                claim=claim,
+                evidence=evidence_items,
+                verification=verification_packet,
+                provenance=provenance,
+                authoritative_ledger=argument_ledger,
+                authoritative_verdict=verdict,
+                publication=publication_decision,
+            )
+            self._save_artifact(
+                investigation,
+                ArtifactType.SHADOW_RECONCILIATION,
+                shadow_reconciliation.observation_id,
+                shadow_reconciliation,
+            )
+            if self._controlled_candidate_policy is not None:
+                controlled_candidate_integration = build_controlled_candidate_record(
+                    observation=shadow_reconciliation,
+                    policy=self._controlled_candidate_policy,
+                )
+                self._save_artifact(
+                    investigation,
+                    ArtifactType.CONTROLLED_CANDIDATE_INTEGRATION,
+                    controlled_candidate_integration.integration_id,
+                    controlled_candidate_integration,
+                )
         return InvestigationReport(
             investigation=investigation,
             claim=claim,
             plan=plan,
             sources=sources,
             evidence=evidence_items,
-            evidence_integrity=assess_evidence_packet(
-                evidence_items,
-                claim_text=claim.text,
-                decisive_evidence_ids=verdict.decisive_evidence_ids,
-            ),
+            evidence_integrity=evidence_integrity,
             independence_analysis=independence,
             provenance=provenance,
             verification_packet=verification_packet,
@@ -1033,8 +1176,11 @@ class InvestigationService:
             verdict=verdict,
             audits=(audit,),
             full_report_assurance=full_report_assurance,
+            effective_full_report_assurance=effective_assurance,
             publication_decision=publication_decision,
             social_evidence_policy=social_evidence_policy,
+            shadow_reconciliation=shadow_reconciliation,
+            controlled_candidate_integration=controlled_candidate_integration,
         )
 
     def fail_investigation(
@@ -1288,6 +1434,19 @@ class InvestigationService:
             raise BudgetExceededError("maximum pages fetched exceeded")
 
         self._pages_fetched += 1
+        fetcher: ContentFetcher = self._content_fetcher
+        paid_operation_key: str | None = None
+        if self._receipt_guard_fetch:
+            assert self._paid_operation_ledger is not None
+            guarded_fetcher = IdempotentContentFetcher(
+                fetcher=self._content_fetcher,
+                ledger=self._paid_operation_ledger,
+                investigation_id=investigation.investigation_id,
+                node_id=AuthoritativeOperation.EXECUTE_RESEARCH.value,
+                worker_id=_receipt_worker_id(investigation.investigation_id),
+            )
+            fetcher = guarded_fetcher
+            paid_operation_key = guarded_fetcher.operation_spec(str(result.url)).operation_key
         self._event(
             investigation,
             TraceEventType.PROVIDER_CALLED,
@@ -1296,9 +1455,15 @@ class InvestigationService:
                 "provider_id": self._content_fetcher.provider_id,
                 "url": str(result.url),
                 "call_number": self._pages_fetched,
+                "operation_kind": "fetch",
+                **(
+                    {"paid_operation_key": paid_operation_key}
+                    if paid_operation_key is not None
+                    else {}
+                ),
             },
         )
-        document = await self._content_fetcher.fetch(str(result.url))
+        document = await fetcher.fetch(str(result.url))
 
         content = extract_document_text(document)
         if not content:
@@ -1318,11 +1483,31 @@ class InvestigationService:
         if self._llm_calls >= self._policy.budget.maximum_llm_calls:
             raise BudgetExceededError("maximum LLM calls exceeded")
         self._llm_calls += 1
+        provider: StructuredModelProvider = self._model_provider
+        paid_operation_key: str | None = None
+        if self._receipt_guard_model:
+            assert self._paid_operation_ledger is not None
+            guarded_provider = IdempotentStructuredModelProvider(
+                provider=self._model_provider,
+                ledger=self._paid_operation_ledger,
+                investigation_id=investigation.investigation_id,
+                node_id=_model_operation(task).value,
+                worker_id=_receipt_worker_id(investigation.investigation_id),
+                retry_model_output=retry_invalid_output,
+            )
+            provider = guarded_provider
+            paid_operation_key = guarded_provider.operation_spec(
+                task=task,
+                response_model=response_model,
+                inputs=inputs,
+            ).operation_key
         provider_details: dict[str, JsonValue] = {
             "provider_id": self._model_provider.provider_id,
             "task": task.value,
             "call_number": self._llm_calls,
         }
+        if paid_operation_key is not None:
+            provider_details["paid_operation_key"] = paid_operation_key
         for attribute in ("model", "prompt_version"):
             value = getattr(self._model_provider, attribute, None)
             if isinstance(value, str):
@@ -1341,7 +1526,7 @@ class InvestigationService:
         invalid_output: ModelOutputError | None = None
         unavailable: ModelUnavailableError | None = None
         try:
-            result = await self._model_provider.generate(
+            result = await provider.generate(
                 task=task,
                 response_model=response_model,
                 inputs=inputs,
@@ -1351,7 +1536,7 @@ class InvestigationService:
         except ModelUnavailableError as error:
             unavailable = error
         finally:
-            take_last_usage = getattr(self._model_provider, "take_last_usage", None)
+            take_last_usage = getattr(provider, "take_last_usage", None)
             if callable(take_last_usage):
                 usage = take_last_usage()
                 if isinstance(usage, ModelCallUsage):
@@ -1360,7 +1545,14 @@ class InvestigationService:
                         investigation,
                         TraceEventType.MODEL_USAGE_RECORDED,
                         f"Model usage recorded for {task.value}.",
-                        usage.model_dump(mode="json"),
+                        {
+                            **usage.model_dump(mode="json"),
+                            **(
+                                {"paid_operation_key": paid_operation_key}
+                                if paid_operation_key is not None
+                                else {}
+                            ),
+                        },
                     )
         if invalid_output is not None:
             if not retry_invalid_output:
@@ -1416,6 +1608,19 @@ class InvestigationService:
         if self._search_calls >= self._policy.budget.maximum_search_calls:
             raise BudgetExceededError("maximum search calls exceeded")
         self._search_calls += 1
+        provider: SearchProvider = self._search_provider
+        paid_operation_key: str | None = None
+        if self._receipt_guard_search:
+            assert self._paid_operation_ledger is not None
+            guarded_provider = IdempotentSearchProvider(
+                provider=self._search_provider,
+                ledger=self._paid_operation_ledger,
+                investigation_id=investigation.investigation_id,
+                node_id=AuthoritativeOperation.EXECUTE_RESEARCH.value,
+                worker_id=_receipt_worker_id(investigation.investigation_id),
+            )
+            provider = guarded_provider
+            paid_operation_key = guarded_provider.operation_spec(request).operation_key
         self._event(
             investigation,
             TraceEventType.PROVIDER_CALLED,
@@ -1424,9 +1629,14 @@ class InvestigationService:
                 "provider_id": self._search_provider.provider_id,
                 "research_path": request.research_path.value,
                 "call_number": self._search_calls,
+                **(
+                    {"paid_operation_key": paid_operation_key}
+                    if paid_operation_key is not None
+                    else {}
+                ),
             },
         )
-        return await self._search_provider.search(request)
+        return await provider.search(request)
 
     def _transition(
         self,

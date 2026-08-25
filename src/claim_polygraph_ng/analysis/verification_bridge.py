@@ -1,10 +1,24 @@
 """Fail-closed bridge from legacy context checks to the Phase 6 packet."""
 
+import re
 from decimal import Decimal, InvalidOperation
 from uuid import NAMESPACE_URL, uuid5
 
+from claim_polygraph_ng.analysis.candidate_extraction import (
+    VerificationCandidateKind,
+    extract_verification_candidates,
+)
 from claim_polygraph_ng.analysis.comparative_verification import (
     construct_comparative_assertion,
+)
+from claim_polygraph_ng.analysis.compound_construction import construct_linked_assertions
+from claim_polygraph_ng.analysis.construction_eligibility import (
+    route_construction_eligibility,
+)
+from claim_polygraph_ng.analysis.numerical_verification import (
+    NumericalEvidenceOperand,
+    NumericalVerificationRequest,
+    verify_numerical_assertion,
 )
 from claim_polygraph_ng.analysis.temporal_construction import (
     construct_temporal_comparison,
@@ -12,6 +26,7 @@ from claim_polygraph_ng.analysis.temporal_construction import (
 from claim_polygraph_ng.domain import (
     AssertionVerificationState,
     AtomicClaim,
+    ConstructionEligibilityRoute,
     ContextVerification,
     DatePrecision,
     Evidence,
@@ -52,6 +67,7 @@ def bridge_legacy_verification(
 ) -> VerificationPacketV2:
     """Record missing typed inputs explicitly; never upgrade string checks to proof."""
     evidence_ids = tuple(dict.fromkeys(item.evidence_id for item in evidence))
+    required_numerical, required_temporal = _typed_requirement_basis(claim.text)
     construction, comparative_assertion, comparative_finding = (
         construct_comparative_assertion(claim=claim, evidence=evidence)
     )
@@ -59,15 +75,26 @@ def bridge_legacy_verification(
         construct_temporal_comparison(claim=claim, evidence=evidence)
     )
     packet_findings = (
-        *legacy.numerical.findings,
-        *legacy.temporal.findings,
+        *(legacy.numerical.findings if required_numerical else ()),
+        *(legacy.temporal.findings if required_temporal else ()),
         *((comparative_finding,) if comparative_finding else ()),
         *((temporal_finding,) if temporal_finding else ()),
     )
     numerical = ()
     if comparative_assertion is not None:
         numerical = (comparative_assertion,)
-    elif construction is None and legacy.numerical.required and legacy.numerical.claim_values:
+    elif scalar_assertion := _construct_exact_scalar(
+        claim=claim,
+        legacy=legacy,
+        evidence=evidence,
+    ):
+        numerical = (scalar_assertion,)
+    elif (
+        construction is None
+        and legacy.numerical.required
+        and required_numerical
+        and legacy.numerical.claim_values
+    ):
         expected = _numeric_value(
             legacy.numerical.claim_values[0],
             legacy.numerical.claim_units[0] if legacy.numerical.claim_units else None,
@@ -106,7 +133,12 @@ def bridge_legacy_verification(
                 ),
             )
     temporal = (temporal_assertion,) if temporal_assertion is not None else ()
-    if temporal_assertion is None and temporal_construction is None and legacy.temporal.required:
+    if (
+        temporal_assertion is None
+        and temporal_construction is None
+        and legacy.temporal.required
+        and required_temporal
+    ):
         publication_by_source = {
             source.source_id: source.publication_date
             for source in sources
@@ -174,6 +206,139 @@ def bridge_legacy_verification(
         ),
         findings=packet_findings,
     )
+
+
+def _typed_requirement_basis(claim_text: str) -> tuple[bool, bool]:
+    """Confirm that a legacy requested check has a typed claim-side basis.
+
+    Investigation plans are retrieval guidance and can over-request numerical
+    or temporal checks.  Evidence-side numbers must never turn a qualitative
+    claim into a verification requirement, so this gate examines only the
+    submitted claim and the deterministic V4 eligibility contract.
+    """
+    extraction = extract_verification_candidates(claim_text)
+    constructions = construct_linked_assertions(claim_text, extraction)
+    routing = route_construction_eligibility(claim_text, extraction, constructions)
+    active_ids = {
+        candidate_id
+        for decision in routing.decisions
+        if decision.route is not ConstructionEligibilityRoute.NOT_APPLICABLE
+        for candidate_id in decision.candidate_ids
+    }
+    active = tuple(
+        candidate for candidate in extraction.candidates if candidate.candidate_id in active_ids
+    )
+    numerical = any(
+        item.kind in {VerificationCandidateKind.VALUE, VerificationCandidateKind.RANK}
+        for item in active
+    )
+    temporal = any(
+        item.kind in {
+            VerificationCandidateKind.DATE,
+            VerificationCandidateKind.STATUS,
+            VerificationCandidateKind.PROJECTION,
+        }
+        for item in active
+    )
+    return numerical, temporal
+
+
+def _construct_exact_scalar(
+    *,
+    claim: AtomicClaim,
+    legacy: ContextVerification,
+    evidence: tuple[Evidence, ...],
+) -> NumericalAssertionVerification | None:
+    """Bind one explicit claim value to an identical evidence observation.
+
+    This deliberately narrow path never chooses a nearby number and never
+    infers a unit.  Broader comparisons, ranges and conversions remain owned by
+    their typed constructors or assisted-review boundary.
+    """
+    claim_observations = legacy.numerical.claim_observations
+    if len(claim_observations) != 1:
+        return None
+    claim_observation = claim_observations[0]
+    expected = _numeric_value(
+        claim_observation.normalized_text,
+        claim_observation.unit_hint,
+    )
+    if expected is None or not _locally_binds_unit(
+        claim.text,
+        claim_observation.raw_text,
+        claim_observation.unit_hint,
+    ):
+        return None
+    evidence_by_id = {item.evidence_id: item for item in evidence}
+    matches = tuple(
+        item
+        for item in legacy.numerical.evidence_observations
+        if item.normalized_text == claim_observation.normalized_text
+        and item.unit_hint == claim_observation.unit_hint
+        and item.evidence_id is not None
+        and item.evidence_id in evidence_by_id
+        and _locally_binds_unit(
+            evidence_by_id[item.evidence_id].passage,
+            item.raw_text,
+            item.unit_hint,
+        )
+    )
+    if not matches:
+        return None
+    selected = matches[0]
+    operand = _numeric_value(selected.normalized_text, selected.unit_hint)
+    if operand is None:
+        return None
+    verified = verify_numerical_assertion(
+        NumericalVerificationRequest(
+            claim_id=claim.claim_id,
+            claim_text_span=claim.text,
+            comparator=NumericComparator.EQUAL,
+            expected_values=(expected,),
+            operands=(
+                NumericalEvidenceOperand(
+                    evidence_id=selected.evidence_id,
+                    value=operand,
+                    label=selected.raw_text,
+                ),
+            ),
+        )
+    )
+    return verified.model_copy(
+        update={
+            "assertion_id": uuid5(
+                NAMESPACE_URL,
+                f"{claim.claim_id}/numerical/exact-scalar/{claim_observation.normalized_text}",
+            ),
+            "limitations": (
+                *verified.limitations,
+                "The claim contained one explicit value and an approved passage repeated "
+                "the same typed value and unit.",
+            ),
+        }
+    )
+
+
+_LOCAL_UNIT_PATTERN = {
+    "celsius": r"(?:\s*Â°\s*c|\s+degrees?\s+c(?:elsius)?|\s+celsius)",
+    "days": r"\s+days?\b",
+    "hours": r"\s+hours?\b",
+    "kelvin": r"\s+(?:kelvin|k)\b",
+    "kilometres": r"\s+(?:kilomet(?:er|re)s?|km)\b",
+    "metres": r"\s+(?:met(?:er|re)s?)\b",
+    "percent": r"\s*(?:%|percent(?:age)?)\b",
+    "pressure": r"\s*(?:kpa|pascals?|atmospheres?|atm)\b",
+    "years": r"\s+years?\b",
+}
+
+
+def _locally_binds_unit(text: str, raw_value: str, unit_hint: str | None) -> bool:
+    if unit_hint is None:
+        return True
+    suffix = _LOCAL_UNIT_PATTERN.get(unit_hint)
+    if suffix is None:
+        return False
+    return re.search(re.escape(raw_value) + suffix, text, re.IGNORECASE) is not None
 
 
 def _numeric_value(value: str, unit_key: str | None) -> NormalizedNumericValue | None:

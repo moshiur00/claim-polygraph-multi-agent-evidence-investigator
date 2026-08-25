@@ -39,7 +39,9 @@ from claim_polygraph_ng.domain import (
     VerdictLabel,
 )
 from claim_polygraph_ng.persistence import InvestigationRepository
+from claim_polygraph_ng.persistence.paid_operations import SQLitePaidOperationLedger
 from claim_polygraph_ng.providers import (
+    IdempotentStructuredModelProvider,
     ModelOutputError,
     ModelUnavailableError,
     SearchProvider,
@@ -77,6 +79,10 @@ class ComplexInvestigationService:
         component_search_provider_factory: Callable[[AtomicClaim], SearchProvider] | None = None,
         content_fetcher: ContentFetcher | None = None,
         runtime_policy: RuntimePolicy | None = None,
+        paid_operation_ledger: SQLitePaidOperationLedger | None = None,
+        receipt_guard_model: bool = False,
+        receipt_guard_search: bool = False,
+        receipt_guard_fetch: bool = False,
     ) -> None:
         self._repository = repository
         self._model_provider = model_provider
@@ -84,6 +90,14 @@ class ComplexInvestigationService:
         self._component_search_provider_factory = component_search_provider_factory
         self._content_fetcher = content_fetcher
         self._runtime_policy = runtime_policy
+        self._paid_operation_ledger = paid_operation_ledger
+        self._receipt_guard_model = receipt_guard_model
+        self._receipt_guard_search = receipt_guard_search
+        self._receipt_guard_fetch = receipt_guard_fetch
+        if any((receipt_guard_model, receipt_guard_search, receipt_guard_fetch)) and (
+            paid_operation_ledger is None
+        ):
+            raise ValueError("receipt-guarded operations require a paid-operation ledger")
         self._model_usage: list[ModelCallUsage] = []
 
     @property
@@ -108,6 +122,7 @@ class ComplexInvestigationService:
             stage=InvestigationStage.CLAIM_ANALYSIS,
         )
         normalized = await self._generate(
+            root,
             ModelTask.NORMALIZE_CLAIM,
             AtomicClaim,
             {"claim_text": claim_text},
@@ -120,6 +135,7 @@ class ComplexInvestigationService:
             normalized,
         )
         decomposition = await self._generate(
+            root,
             ModelTask.DECOMPOSE_CLAIM,
             ClaimDecomposition,
             {"root_claim": normalized.model_dump(mode="json")},
@@ -128,6 +144,7 @@ class ComplexInvestigationService:
             if not _contains_merged_material_component(decomposition):
                 break
             decomposition = await self._generate(
+                root,
                 ModelTask.DECOMPOSE_CLAIM,
                 ClaimDecomposition,
                 {
@@ -234,6 +251,10 @@ class ComplexInvestigationService:
                 ),
                 content_fetcher=self._content_fetcher,
                 runtime_policy=self._runtime_policy,
+                paid_operation_ledger=self._paid_operation_ledger,
+                receipt_guard_model=self._receipt_guard_model,
+                receipt_guard_search=self._receipt_guard_search,
+                receipt_guard_fetch=self._receipt_guard_fetch,
             )
             try:
                 report = await child_service.investigate(
@@ -506,11 +527,43 @@ class ComplexInvestigationService:
             full_report_assurance=full_report_assurance,
         )
 
-    async def _generate(self, task, response_model, inputs):
+    async def _generate(self, investigation, task, response_model, inputs):
         last_error: ModelOutputError | ModelUnavailableError | None = None
         for attempt in range(2):
+            provider = self._model_provider
+            paid_operation_key = None
+            if self._receipt_guard_model:
+                assert self._paid_operation_ledger is not None
+                provider = IdempotentStructuredModelProvider(
+                    provider=self._model_provider,
+                    ledger=self._paid_operation_ledger,
+                    investigation_id=investigation.investigation_id,
+                    node_id="normalize_claim",
+                    worker_id=f"complex-service:{investigation.investigation_id}",
+                    retry_model_output=True,
+                )
+                paid_operation_key = provider.operation_spec(
+                    task=task,
+                    response_model=response_model,
+                    inputs=inputs,
+                ).operation_key
+            self._event(
+                investigation,
+                TraceEventType.PROVIDER_CALLED,
+                f"Structured model provider called for {task.value}.",
+                {
+                    "provider_id": self._model_provider.provider_id,
+                    "task": task.value,
+                    "attempt": attempt + 1,
+                    **(
+                        {"paid_operation_key": paid_operation_key}
+                        if paid_operation_key is not None
+                        else {}
+                    ),
+                },
+            )
             try:
-                return await self._model_provider.generate(
+                return await provider.generate(
                     task=task,
                     response_model=response_model,
                     inputs=inputs,
@@ -520,7 +573,7 @@ class ComplexInvestigationService:
                 if attempt:
                     raise
             finally:
-                take_usage = getattr(self._model_provider, "take_last_usage", None)
+                take_usage = getattr(provider, "take_last_usage", None)
                 if callable(take_usage):
                     usage = take_usage()
                     if usage is not None:

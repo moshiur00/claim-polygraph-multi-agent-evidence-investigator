@@ -21,7 +21,9 @@ class RecordingSearchProvider:
     def __init__(self, provider: SearchProvider) -> None:
         self._provider = provider
         self.provider_id = f"{provider.provider_id}+recording"
-        self.source_provider_id = provider.provider_id
+        self.source_provider_id = getattr(
+            provider, "source_provider_id", provider.provider_id
+        )
         self._queries: dict[str, RetrievalSnapshotQuery] = {}
 
     @property

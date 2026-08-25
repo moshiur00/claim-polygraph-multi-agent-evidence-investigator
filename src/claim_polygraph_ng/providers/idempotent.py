@@ -1,5 +1,6 @@
-"""Receipt-guarded decorators for metered model and search providers."""
+"""Receipt-guarded decorators for metered model, search and fetch providers."""
 
+import asyncio
 import hashlib
 import json
 from collections.abc import Callable, Mapping
@@ -28,7 +29,8 @@ from claim_polygraph_ng.persistence.paid_operations import (
     SQLitePaidOperationLedger,
 )
 from claim_polygraph_ng.providers.base import SearchProvider, StructuredModelProvider
-from claim_polygraph_ng.providers.ollama import ModelUnavailableError
+from claim_polygraph_ng.providers.ollama import ModelOutputError, ModelUnavailableError
+from claim_polygraph_ng.retrieval import ContentFetcher, FetchedDocument
 
 StructuredResult = TypeVar("StructuredResult", bound=DomainModel)
 
@@ -85,6 +87,7 @@ class IdempotentStructuredModelProvider:
         before_provider_start: Callable[[], None] | None = None,
         after_provider_success: Callable[[], None] | None = None,
         unknown_cost_upper_bound_usd: float = 0.05,
+        retry_model_output: bool = False,
     ) -> None:
         self._provider = provider
         self._ledger = ledger
@@ -97,6 +100,7 @@ class IdempotentStructuredModelProvider:
         if unknown_cost_upper_bound_usd < 0:
             raise ValueError("unknown cost upper bound cannot be negative")
         self._unknown_cost_upper_bound_usd = unknown_cost_upper_bound_usd
+        self._retry_model_output = retry_model_output
         self._last_usage: ModelCallUsage | None = None
         self.provider_id = f"idempotent:{provider.provider_id}"
 
@@ -136,7 +140,15 @@ class IdempotentStructuredModelProvider:
             )
         _raise_non_executable(claim.decision, spec.operation_key)
         if self._before_provider_start is not None:
-            self._before_provider_start()
+            try:
+                self._before_provider_start()
+            except asyncio.CancelledError:
+                self._ledger.cancel(
+                    spec.operation_key,
+                    worker_id=self._worker_id,
+                    unknown_cost_upper_bound_usd=self._unknown_cost_upper_bound_usd,
+                )
+                raise
         self._ledger.mark_provider_started(
             spec.operation_key,
             worker_id=self._worker_id,
@@ -148,13 +160,26 @@ class IdempotentStructuredModelProvider:
                 response_model=response_model,
                 inputs=inputs,
             )
+        except asyncio.CancelledError:
+            self._ledger.cancel(
+                spec.operation_key,
+                worker_id=self._worker_id,
+                unknown_cost_upper_bound_usd=self._unknown_cost_upper_bound_usd,
+            )
+            raise
         except Exception as error:
             usage = _take_usage(self._provider)
             self._last_usage = usage
             self._ledger.fail(
                 spec.operation_key,
                 worker_id=self._worker_id,
-                retryable=isinstance(error, ModelUnavailableError),
+                retryable=(
+                    isinstance(error, ModelUnavailableError)
+                    or (
+                        self._retry_model_output
+                        and isinstance(error, ModelOutputError)
+                    )
+                ),
                 error=error,
                 usage=usage,
                 unknown_cost_upper_bound_usd=self._unknown_cost_upper_bound_usd,
@@ -237,17 +262,10 @@ class IdempotentSearchProvider:
         self._before_provider_start = before_provider_start
         self._after_provider_success = after_provider_success
         self.provider_id = f"idempotent:{provider.provider_id}"
+        self.source_provider_id = provider.provider_id
 
     async def search(self, request: SearchRequest) -> tuple[SearchResult, ...]:
-        spec = canonical_paid_operation_spec(
-            investigation_id=self._investigation_id,
-            node_id=self._node_id,
-            kind=PaidOperationKind.SEARCH,
-            provider=self._provider.provider_id,
-            model_or_engine=self._engine,
-            task=f"search:{request.research_path.value}",
-            payload=request.model_dump(mode="json"),
-        )
+        spec = self.operation_spec(request)
         claim = self._ledger.reserve(
             spec,
             worker_id=self._worker_id,
@@ -258,7 +276,14 @@ class IdempotentSearchProvider:
             return tuple(SearchResult.model_validate(item) for item in payload)
         _raise_non_executable(claim.decision, spec.operation_key)
         if self._before_provider_start is not None:
-            self._before_provider_start()
+            try:
+                self._before_provider_start()
+            except asyncio.CancelledError:
+                self._ledger.cancel(
+                    spec.operation_key,
+                    worker_id=self._worker_id,
+                )
+                raise
         self._ledger.mark_provider_started(
             spec.operation_key,
             worker_id=self._worker_id,
@@ -266,12 +291,19 @@ class IdempotentSearchProvider:
         started = perf_counter()
         try:
             results = await self._provider.search(request)
+        except asyncio.CancelledError:
+            self._ledger.cancel(
+                spec.operation_key,
+                worker_id=self._worker_id,
+            )
+            raise
         except Exception as error:
             self._ledger.fail(
                 spec.operation_key,
                 worker_id=self._worker_id,
                 retryable=True,
                 error=error,
+                duration_seconds=perf_counter() - started,
             )
             raise
         if self._after_provider_success is not None:
@@ -287,6 +319,94 @@ class IdempotentSearchProvider:
             duration_seconds=perf_counter() - started,
         )
         return results
+
+    def operation_spec(self, request: SearchRequest) -> PaidOperationSpec:
+        """Expose the canonical identity used by traces and checkpoints."""
+        return canonical_paid_operation_spec(
+            investigation_id=self._investigation_id,
+            node_id=self._node_id,
+            kind=PaidOperationKind.SEARCH,
+            provider=self._provider.provider_id,
+            model_or_engine=self._engine,
+            task=f"search:{request.research_path.value}",
+            payload=request.model_dump(mode="json"),
+        )
+
+
+class IdempotentContentFetcher:
+    """Persist a fetched document before allowing the same remote fetch to repeat."""
+
+    def __init__(
+        self,
+        *,
+        fetcher: ContentFetcher,
+        ledger: SQLitePaidOperationLedger,
+        investigation_id: UUID,
+        node_id: str,
+        worker_id: str,
+        lease_seconds: int = 120,
+        unknown_cost_upper_bound_usd: float = 0.05,
+    ) -> None:
+        self._fetcher = fetcher
+        self._ledger = ledger
+        self._investigation_id = investigation_id
+        self._node_id = node_id
+        self._worker_id = worker_id
+        self._lease_seconds = lease_seconds
+        self._unknown_cost_upper_bound_usd = unknown_cost_upper_bound_usd
+        self.provider_id = f"idempotent:{fetcher.provider_id}"
+
+    def operation_spec(self, url: str) -> PaidOperationSpec:
+        return canonical_paid_operation_spec(
+            investigation_id=self._investigation_id,
+            node_id=self._node_id,
+            kind=PaidOperationKind.FETCH,
+            provider=self._fetcher.provider_id,
+            task="fetch:document",
+            payload={"url": url},
+        )
+
+    async def fetch(self, url: str) -> FetchedDocument:
+        spec = self.operation_spec(url)
+        claim = self._ledger.reserve(
+            spec,
+            worker_id=self._worker_id,
+            lease_seconds=self._lease_seconds,
+        )
+        if claim.decision is PaidReceiptDecision.RETURN_CACHED:
+            return FetchedDocument.model_validate_json(
+                self._ledger.load_result(claim.receipt)
+            )
+        _raise_non_executable(claim.decision, spec.operation_key)
+        self._ledger.mark_provider_started(spec.operation_key, worker_id=self._worker_id)
+        started = perf_counter()
+        try:
+            document = await self._fetcher.fetch(url)
+        except asyncio.CancelledError:
+            self._ledger.cancel(
+                spec.operation_key,
+                worker_id=self._worker_id,
+                unknown_cost_upper_bound_usd=self._unknown_cost_upper_bound_usd,
+            )
+            raise
+        except Exception as error:
+            self._ledger.fail(
+                spec.operation_key,
+                worker_id=self._worker_id,
+                retryable=True,
+                error=error,
+                unknown_cost_upper_bound_usd=self._unknown_cost_upper_bound_usd,
+                duration_seconds=perf_counter() - started,
+            )
+            raise
+        self._ledger.complete(
+            spec.operation_key,
+            worker_id=self._worker_id,
+            result_payload=document.model_dump_json(),
+            unknown_cost_upper_bound_usd=self._unknown_cost_upper_bound_usd,
+            duration_seconds=perf_counter() - started,
+        )
+        return document
 
 
 def _raise_non_executable(
