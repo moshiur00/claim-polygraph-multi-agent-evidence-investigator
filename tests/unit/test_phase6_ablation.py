@@ -1,8 +1,11 @@
 """Regression tests for the frozen Phase 6 ablation decision."""
 
+import pytest
+
 from claim_polygraph_ng.evaluation.phase6_ablation import run_phase6_frozen_ablation
 
 
+@pytest.mark.local_artifact_audit
 def test_unsafe_policy_fails_frozen_promotion_gate() -> None:
     evaluation = run_phase6_frozen_ablation(
         benchmark_path="benchmarks/initial_claims_v1.json",
