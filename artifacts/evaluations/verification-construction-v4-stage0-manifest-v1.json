@@ -8,15 +8,15 @@
   },
   "failure_taxonomy": {
     "path": "artifacts/evaluations/verification-construction-v4-failure-taxonomy-v1.json",
-    "sha256": "2376aaea0fca99061cd653e5a2bb7d978e646fcee350970a41015ac901fce478"
+    "sha256": "645b78eab7b86a1d5855fe32309ff732e5c76f094650cecace634ee1619d9465"
   },
   "dataset_nonreuse_policy": {
     "path": "artifacts/evaluations/verification-construction-v4-dataset-nonreuse-policy-v1.json",
-    "sha256": "6572f4635ec5dfda38728a75f3193796c04997948e7f347203ea1ffcf47e5d22"
+    "sha256": "e24d4b5bb9f340a728e693ff6f00e552144112ca40391d259388112defdbf7ca"
   },
   "predecessor_closure": {
     "path": "artifacts/evaluations/verification-construction-v3-stage9-final-audit-v1.json",
-    "sha256": "4dab224b2d7455fc817652053f59ddb3b3aed9339603be271b43498dfd4056e9"
+    "sha256": "089ba7cf5566dde907824f5e77902de8b4f8c21e6a7df6fe0ec5267b98a684b0"
   },
   "contract": {
     "path": "src/claim_polygraph_ng/evaluation/v4_manifest.py",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from urllib.parse import urlsplit
 
 from claim_polygraph_ng.domain import (
     DistributionMedium,
@@ -17,6 +18,7 @@ from claim_polygraph_ng.domain import (
     SocialSourceContext,
     SocialUrlKind,
     Source,
+    SourceType,
     evaluate_social_evidence_eligibility,
 )
 
@@ -39,7 +41,7 @@ def source_from_search_result(
         url=result.url,
         canonical_url=canonical_url,
         title=result.title,
-        source_type=result.source_type,
+        source_type=normalized_source_type(result, canonical_url=canonical_url),
         publisher=result.publisher,
         retrieved_at=retrieved_at,
         content_hash=content_hash,
@@ -49,6 +51,20 @@ def source_from_search_result(
         social_eligibility=eligibility,
         discovery_metadata=result.provider_metadata,
     )
+
+
+def normalized_source_type(result: SearchResult, *, canonical_url: str) -> SourceType:
+    """Recognize official government hosts without inferring truth or authority scope."""
+    if result.source_type is not SourceType.OTHER:
+        return result.source_type
+    try:
+        host = (urlsplit(canonical_url).hostname or "").casefold().rstrip(".")
+    except ValueError:
+        return result.source_type
+    labels = tuple(part for part in host.split(".") if part)
+    if "gov" in labels or "mil" in labels:
+        return SourceType.OFFICIAL
+    return result.source_type
 
 
 def social_context_from_search_result(
@@ -89,4 +105,3 @@ def is_social_candidate(result: SearchResult) -> bool:
         result.distribution_medium is DistributionMedium.SOCIAL_PLATFORM
         and result.social_url is not None
     )
-

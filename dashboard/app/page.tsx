@@ -365,6 +365,19 @@ type AuthoritativeJob = InvestigationJob & {
     output_tokens: number; total_tokens: number; estimated_cost_usd: number;
     unpriced_model_calls: number;
   } | null;
+  cost_ledger: {
+    schema_version: string; investigation_id: string;
+    attempted_operations: number; completed_operations: number; failed_operations: number;
+    ambiguous_operations: number; model_calls: number; search_calls: number; fetch_calls: number;
+    input_tokens: number; cached_input_tokens: number; output_tokens: number; total_tokens: number;
+    measured_cost_usd: number; conservative_cost_upper_bound_usd: number | null;
+    unpriced_operations: number; external_plan_operations: number; cost_is_lower_bound: boolean;
+    duration_seconds: number; accounting_note: string;
+    entries: Array<{
+      entry_key: string; source: string; kind: string; provider: string; task: string;
+      status: string; attempts: number; billing_basis: string;
+    }>;
+  } | null;
 };
 
 const graphOrder = ["created", "claim_analysis", "planning", "research", "verification", "arguments", "judgment", "citation_assurance", "readiness", "review", "finalization", "complete"] as const;
@@ -900,12 +913,12 @@ function SystemArchitectureView({
         <div><dt>Model calls</dt><dd>{runtime ? `${runtime.consumption.model_calls} / ${runtime.budget.maximum_model_calls}` : "Not loaded"}</dd></div>
         <div><dt>Graph-attributed cost</dt><dd>{runtime ? `$${runtime.consumption.estimated_cost_usd.toFixed(6)}${runtime.budget.maximum_cost_usd > 0 ? ` / $${runtime.budget.maximum_cost_usd.toFixed(2)}` : " · no monetary cap recorded"}` : "Not loaded"}</dd></div>
       </dl></div>
-      <div><span>OBSERVED COST ACCOUNTING</span><dl>
+      <div><span>CANONICAL COST LEDGER</span><dl>
         <div><dt>Scope</dt><dd>{titleCase(costScope)}</dd></div>
-        <div><dt>Observed model cost</dt><dd>${observedCost.toFixed(6)}</dd></div>
-        <div><dt>Observed model tokens</dt><dd>{Math.round(observedTokens).toLocaleString()}</dd></div>
-        <div><dt>Search pricing</dt><dd>{externalSearchPricing ? "External SerpAPI plan" : "$0 API fee recorded"}</dd></div>
-      </dl><p className="architecture-accounting-note">Graph counters describe the loaded durable thread. Observed cost uses the same scope as the dashboard header and may cover the API process when job-specific receipts are not loaded.</p></div>
+        <div><dt>Measured model cost</dt><dd>${observedCost.toFixed(6)}</dd></div>
+        <div><dt>Recorded model tokens</dt><dd>{Math.round(observedTokens).toLocaleString()}</dd></div>
+        <div><dt>Search pricing</dt><dd>{externalSearchPricing ? "External SerpAPI plan · not allocated" : "No external-plan charge recorded"}</dd></div>
+      </dl><p className="architecture-accounting-note">Graph counters describe budget consumption. Cost and token values come only from the canonical ledger for this investigation; process-wide telemetry is shown only in System health.</p></div>
       <div><span>RECOVERY GUARANTEES</span><ul><li>SQLite-backed graph checkpoints</li><li>Receipt-protected paid operations</li><li>Idempotent resume after restart</li><li>Direct sequential rollback retained</li></ul></div>
     </section>
 
@@ -2028,12 +2041,12 @@ export default function Home() {
   const selectedJobMatches = Boolean(job?.investigation_id && job.investigation_id === selectedId);
   const activeJobOwnsUsage = Boolean(job && jobActive);
   const scopedJobOwnsUsage = activeJobOwnsUsage || selectedJobMatches;
-  const scopedJobConsumption = scopedJobOwnsUsage ? job?.graph?.consumption : null;
   const scopedJobUsage = scopedJobOwnsUsage ? job?.usage : null;
-  const displayedCost = scopedJobUsage?.estimated_cost_usd ?? scopedJobConsumption?.estimated_cost_usd ?? (scopedJobOwnsUsage ? 0 : telemetryModelCost);
-  const displayedTokens = scopedJobUsage?.total_tokens ?? scopedJobConsumption?.total_tokens ?? (scopedJobOwnsUsage ? 0 : telemetryModelTokens);
-  const displayedModelCalls = scopedJobUsage?.model_calls ?? scopedJobConsumption?.model_calls ?? (scopedJobOwnsUsage ? 0 : null);
-  const costScope = activeJobOwnsUsage ? "CURRENT JOB USAGE" : selectedJobMatches ? "CURRENT INVESTIGATION COST" : "API PROCESS TELEMETRY";
+  const scopedCostLedger = scopedJobOwnsUsage ? job?.cost_ledger : null;
+  const displayedCost = scopedCostLedger?.measured_cost_usd ?? scopedJobUsage?.estimated_cost_usd ?? 0;
+  const displayedTokens = scopedCostLedger?.total_tokens ?? scopedJobUsage?.total_tokens ?? 0;
+  const displayedModelCalls = scopedCostLedger?.model_calls ?? scopedJobUsage?.model_calls ?? 0;
+  const costScope = activeJobOwnsUsage ? "CURRENT JOB USAGE" : "CURRENT INVESTIGATION COST";
   const externalSearchPricing = apiStatus?.retrieval_provider?.startsWith("serpapi") ?? false;
   const connected = connectionState === "connected";
   const progressStream = jobActive ? jobStream : graphStream;
@@ -2067,6 +2080,8 @@ export default function Home() {
           <button aria-label="Investigations" title="Investigations" aria-current={workspaceView === "investigations" ? "page" : undefined} className={`nav-item ${workspaceView === "investigations" ? "selected" : ""}`} onClick={() => navigateWorkspace("investigations")}><span aria-hidden="true">◎</span>Investigations</button>
           <button aria-label={`Review queue${pendingReviews.length ? `, ${pendingReviews.length} pending` : ""}`} title="Review queue" aria-current={workspaceView === "review_queue" ? "page" : undefined} className={`nav-item ${workspaceView === "review_queue" ? "selected" : ""}`} onClick={() => navigateWorkspace("review_queue")}><span aria-hidden="true">◇</span>Review queue{pendingReviews.length > 0 && <b>{pendingReviews.length}</b>}</button>
           <a className="nav-item" aria-label="Verification annotation studio" title="Verification annotation studio" href="/annotation"><span aria-hidden="true">✓</span>V3 annotation</a>
+          <a className="nav-item" aria-label="V5 benchmark review studio" title="V5 benchmark review studio" href="/v5-annotation"><span aria-hidden="true">✓</span>V5 benchmark review</a>
+          <a className="nav-item" aria-label="V5 shadow adjudication studio" title="V5 shadow adjudication studio" href="/v5-shadow-review"><span aria-hidden="true">✓</span>V5 shadow review</a>
           <button aria-label="System health" title="System health" aria-current={workspaceView === "system_health" ? "page" : undefined} className={`nav-item ${workspaceView === "system_health" ? "selected" : ""}`} onClick={() => navigateWorkspace("system_health")}><span aria-hidden="true">◌</span>System health</button>
         </nav>
         <div className="investigation-list">
@@ -2090,10 +2105,10 @@ export default function Home() {
             : !report && !jobActive && !jobFailed ? <div className="top-actions"><span className={connected ? "status complete" : "status"}><i /> {connected ? "Ready to investigate" : titleCase(connectionState)}</span></div>
             : jobFailed ? <div className="top-actions"><span className="status failed"><i /> Earlier attempt stopped</span></div>
             : <div className="top-actions">
-              <div className="cost-chip" aria-label="Temporary usage and cost estimate">
+              <div className="cost-chip" aria-label="Canonical investigation usage and cost ledger">
                 <span>{costScope}</span>
-                <strong>${displayedCost.toFixed(6)}</strong>
-                <small>{Math.round(displayedTokens).toLocaleString()} model tokens{displayedModelCalls == null ? "" : ` across ${displayedModelCalls} structured call${displayedModelCalls === 1 ? "" : "s"}`} · {activeJobOwnsUsage ? "this submitted job only" : selectedJobMatches ? "this investigation only" : "all activity observed by this API process"} · {externalSearchPricing ? "search billed separately by SerpAPI plan" : "search $0 API fee"}{scopedJobUsage?.unpriced_model_calls ? ` · ${scopedJobUsage.unpriced_model_calls} unpriced call(s)` : ""}</small>
+                <strong>{scopedCostLedger?.cost_is_lower_bound ? "≥ " : ""}${displayedCost.toFixed(6)}</strong>
+                <small>{Math.round(displayedTokens).toLocaleString()} model tokens across {displayedModelCalls} structured call{displayedModelCalls === 1 ? "" : "s"} · {activeJobOwnsUsage ? "this submitted job only" : "this investigation only"} · {scopedCostLedger?.external_plan_operations ? `${scopedCostLedger.external_plan_operations} search call(s) billed by external plan` : externalSearchPricing ? "external search usage not yet recorded" : "search has no configured per-call fee"}{scopedCostLedger?.unpriced_operations ? ` · ${scopedCostLedger.unpriced_operations} unpriced operation(s)` : ""}</small>
               </div>
               <span className={graph?.status === "complete" ? "status complete" : "status"}><i /> {graph ? titleCase(graph.status) : report ? titleCase(report.investigation.status) : "Ready"}</span>
               {report && <a className="ghost" href={`${apiBase}/api/investigations/${report.investigation.investigation_id}/report?format=${overallPublicationReady ? "markdown" : "provisional_markdown"}`} target="_blank" rel="noreferrer" aria-label={overallPublicationReady ? "Open publication-ready report" : "Open provisional report draft; publication is blocked"}>{overallPublicationReady ? "Export report" : "Download provisional draft"}</a>}

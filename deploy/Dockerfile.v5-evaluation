@@ -1,0 +1,8 @@
+# Offline overlay for a controlled local evaluation when dependency indexes are
+# unavailable. Dependencies remain those in the previously validated API image;
+# only the current application source is overlaid and preferred on PYTHONPATH.
+FROM claim-polygraph-api:latest
+
+COPY src /app/src
+COPY scripts /app/scripts
+ENV PYTHONPATH=/app/src

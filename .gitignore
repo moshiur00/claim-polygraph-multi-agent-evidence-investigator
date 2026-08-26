@@ -58,6 +58,7 @@ artifacts/evaluations/*
 !artifacts/evaluations/*contract-audit*.json
 !artifacts/evaluations/verification-construction-v3-sampling-policy-v1.json
 !artifacts/evaluations/verification-construction-v3-stage0-audit-v1.json
+!artifacts/evaluations/verification-construction-v3-stage2b-final-freeze-v2.json
 !artifacts/evaluations/verification-construction-v3-stage4-*.json
 !artifacts/evaluations/verification-construction-v3-stage5-*.json
 !artifacts/evaluations/verification-construction-v3-stage5a-*.json
@@ -71,6 +72,52 @@ artifacts/evaluations/*
 !artifacts/evaluations/verification-construction-v3-stage6e-*.json
 !artifacts/evaluations/verification-construction-v4-*.json
 !artifacts/evaluations/ui-stabilization-*.json
+!artifacts/evaluations/v5-stage0-release-reconciliation-v1.json
+!artifacts/evaluations/v5-stage1-canonical-cost-ledger-v1.json
+!artifacts/evaluations/v5-stage2-operation-receipts-v1.json
+!artifacts/evaluations/v5-stage3-evaluation-contract-v1.json
+!artifacts/evaluations/v5-stage5-execution-plan-v1.json
+!artifacts/evaluations/v5-stage4c-upstream-quality-remediation-v1.json
+!artifacts/evaluations/v5-stage4d-development-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4d-development-replay-run-v1.json
+!artifacts/evaluations/v5-stage4d-development-replay-assessment-v1.json
+!artifacts/evaluations/v5-stage4da-tls-canary-v1.json
+!artifacts/evaluations/v5-stage4da-tls-remediation-v1.json
+!artifacts/evaluations/v5-stage4da-development-replay-run-v1.json
+!artifacts/evaluations/v5-stage4da-development-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4db-development-quality-audit-v1.json
+!artifacts/evaluations/v5-stage4db-receipt-audit-v1.json
+!artifacts/evaluations/v5-stage4db-development-replay-assessment-v1.json
+!artifacts/evaluations/v5-stage4e-gate-driven-remediation-v1.json
+!artifacts/evaluations/v5-stage4f-development-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4f-development-replay-run-v1.json
+!artifacts/evaluations/v5-stage4f-development-quality-audit-v1.json
+!artifacts/evaluations/v5-stage4f-receipt-audit-v1.json
+!artifacts/evaluations/v5-stage4f-development-replay-assessment-v1.json
+!artifacts/evaluations/v5-stage4g-failure-adjudication-v1.json
+!artifacts/evaluations/v5-stage4h-development-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4h-development-replay-run-v1.json
+!artifacts/evaluations/v5-stage4h-development-quality-audit-v1.json
+!artifacts/evaluations/v5-stage4h-receipt-audit-v1.json
+!artifacts/evaluations/v5-stage4h-provider-failure-diagnosis-v1.json
+!artifacts/evaluations/v5-stage4h-development-replay-assessment-v1.json
+!artifacts/evaluations/v5-stage4ha-provider-capacity-canary-v1.json
+!artifacts/evaluations/v5-stage4ha-provider-capacity-canary-v2.json
+!artifacts/evaluations/v5-stage4ha-provider-capacity-canary-v3.json
+!artifacts/evaluations/v5-stage4ha-development-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4ha-provider-capacity-audit-v1.json
+!artifacts/evaluations/v5-stage4hi-development-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4hi-development-replay-run-v1.json
+!artifacts/evaluations/v5-stage4hi-development-replay-capacity-reconciliation-v1.json
+!artifacts/evaluations/v5-stage4hi-reduced-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4hi-development-quality-audit-v1.json
+!artifacts/evaluations/v5-stage4j-verdict-path-reconciliation-audit-v1.json
+!artifacts/evaluations/v5-stage4k-proposition-reconciliation-v1.json
+!artifacts/evaluations/v5-stage4l-stance-verification-ablation-v1.json
+!artifacts/evaluations/v5-stage4m-controlled-replay-preflight-v1.json
+!artifacts/evaluations/v5-stage4m-controlled-replay-run-v1.json
+!artifacts/evaluations/v5-stage4m-controlled-replay-assessment-v1.json
+!artifacts/evaluations/v5-stage4m-receipt-audit-v1.json
 # Preserve artifacts required by release manifests
 !artifacts/evaluations/*release-audit*.json
 !artifacts/evaluations/phase7-stage7.1-fixture-graph-v1.json
@@ -91,6 +138,48 @@ docs/private/*
 !docs/private/verification-construction-v3-execution-plan.md
 !docs/private/verification-construction-v4-stage12-closure.md
 !docs/private/ui-stabilization-stage0-plan.md
+!docs/private/v5-stage0-release-reconciliation.md
+!docs/private/v5-stage1-canonical-cost-telemetry-ledger.md
+!docs/private/v5-stage2-complete-operation-receipt-coverage.md
+!docs/private/v5-stage3-evaluation-contract-freeze.md
+!docs/private/v5-stage4c-upstream-quality-remediation.md
+!docs/private/v5-stage4d-controlled-development-replay.md
+!docs/private/v5-stage4da-tls-remediation.md
+!docs/private/v5-stage4db-controlled-development-replay.md
+!docs/private/v5-stage4e-gate-driven-remediation.md
+!docs/private/v5-stage4f-controlled-development-replay.md
+!docs/private/v5-stage4g-development-failure-adjudication.md
+!docs/private/v5-stage4h-controlled-development-replay.md
+!docs/private/v5-stage4ha-provider-capacity-preflight.md
+!docs/private/v5-stage4j-verdict-path-reconciliation.md
+!docs/private/v5-stage4k-proposition-reconciliation.md
+!docs/private/v5-stage4l-stance-verification-binding.md
+!docs/private/v5-stage4m-controlled-development-replay.md
+!docs/private/v5-stage5-quality-evaluation-execution-plan.md
+
+# Portfolio curation boundary
+#
+# V5.4 produced a deliberately detailed local experiment trail. Keep that
+# evidence on the development machine, but do not publish every preflight,
+# authorization, canary, replay, diagnostic, and intermediate audit in the
+# default portfolio branch. The consolidated closure artifacts and approved
+# reviewed workbooks remain reproducible public evidence.
+artifacts/evaluations/v5-stage4*.json
+!artifacts/evaluations/v5-stage4-closure-v1.json
+!artifacts/evaluations/v5-stage4-final-offline-regression-v1.json
+
+docs/private/v5-stage*.md
+
+scripts/*v5_stage4*.py
+tests/unit/test_v5_stage4*.py
+
+benchmarks/v5_stage4*.json
+!benchmarks/v5_stage4_development_pilot_workbook_v1_APPROVED.json
+!benchmarks/v5_stage4p_shadow_adjudication_workbook_v1_APPROVED.json
+
+# Historical migration bundles and private working documents stay local.
+dashboard-history/
+docs/private/
 # Local runtime persistence
 data/
 *.db

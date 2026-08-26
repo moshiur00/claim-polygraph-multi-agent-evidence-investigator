@@ -1,0 +1,122 @@
+{
+  "audit_id": "v5-stage2-operation-receipts-v1",
+  "stage": "V5.2",
+  "status": "passed",
+  "scope": "Complete durable identity coverage for paid-capable operations",
+  "release_gates": {
+    "atomic_model_and_search_paths_guarded": true,
+    "complex_parent_and_child_paths_guarded": true,
+    "specialist_search_and_optional_model_paths_guarded": true,
+    "paid_capable_fetch_path_guarded": true,
+    "retry_reuses_one_operation_identity": true,
+    "completed_result_replays_without_provider_call": true,
+    "pre_provider_cancellation_has_zero_attempts": true,
+    "post_provider_cancellation_is_ambiguous": true,
+    "stale_in_flight_restart_is_ambiguous": true,
+    "provider_traces_carry_operation_key": true,
+    "graph_checkpoints_refresh_receipt_references": true,
+    "external_model_calls": 0,
+    "live_search_calls": 0,
+    "network_fetches": 0
+  },
+  "compatibility": {
+    "guards_are_opt_in_for_non_metered_and_test_providers": true,
+    "v4_malformed_output_is_permanent_by_default": true,
+    "bounded_workflow_validation_retry_is_explicit": true,
+    "v5_1_historical_reconstruction_is_retained": true
+  },
+  "expected_final_validation": {
+    "python_tests_passed": 770,
+    "python_tests_failed": 0,
+    "backend_lint_errors": 0
+  },
+  "missing_files": [],
+  "release_artifacts": [
+    {
+      "path": "src/claim_polygraph_ng/domain/paid_operations.py",
+      "sha256": "cb3b871026dbeff44e6ec18f6cc941395472daf5119e10ba2cecac536885225e",
+      "bytes": 9987
+    },
+    {
+      "path": "src/claim_polygraph_ng/persistence/paid_operations.py",
+      "sha256": "3d9539408ebd83a03fef8a14bbad077f56e7104b89d283d948afa4362fe2297c",
+      "bytes": 25061
+    },
+    {
+      "path": "src/claim_polygraph_ng/providers/idempotent.py",
+      "sha256": "0534e36cf0ea25245ed4fb602b0542e71e14bfc3e64f8c56c72a63605282f3a3",
+      "bytes": 15607
+    },
+    {
+      "path": "src/claim_polygraph_ng/providers/__init__.py",
+      "sha256": "d382e6584b9fc8e9c51f68495fefa9324b93757dbc32d762eed03643eec52034",
+      "bytes": 1900
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/investigation_service.py",
+      "sha256": "da9740ab7c7bc3946e4d78655ad09ad8d3d503ed0df6a5b6e359a9535d5c4fec",
+      "bytes": 61610
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/complex_investigation_service.py",
+      "sha256": "dc90452c829dcb6fdb8da1ae9d39be95f807eabb47b3464e5405178d89b64873",
+      "bytes": 25664
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/research_executor.py",
+      "sha256": "36ccda5ba11c4364b01799f065339dc288c0eaad61d8e2920bb5d29c78fa9d8d",
+      "bytes": 11751
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/multi_agent_service.py",
+      "sha256": "82ad2f712d681fa943eca5708deb13e6df9d8ae250bd914639b0a64a96257972",
+      "bytes": 23674
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/langgraph_authoritative.py",
+      "sha256": "28d85588eb0bef5cba40751c883a7a722d7d24fe436763c1851a92254d7342cd",
+      "bytes": 65966
+    },
+    {
+      "path": "src/claim_polygraph_ng/api_server.py",
+      "sha256": "ac5f4558ea4968d799649ca56ee8deebdf6e4ea64e3e2f41e37483a78561860b",
+      "bytes": 10724
+    },
+    {
+      "path": "src/claim_polygraph_ng/cli.py",
+      "sha256": "6d29f24d5a6154caadb3ba632f9f2b4c480d2c235344146e4e89168fe8c41bed",
+      "bytes": 65102
+    },
+    {
+      "path": "src/claim_polygraph_ng/evaluation/retrieval_snapshot.py",
+      "sha256": "96315d290c45d0f823fdae66a47bfaab3153c1dffdb8dd5ae48a7f5d48b1b105",
+      "bytes": 5238
+    },
+    {
+      "path": "tests/unit/test_v5_complete_operation_receipts.py",
+      "sha256": "0fec71beffafe4556cb9b2585b2d415e0812ae467cdd3d1c21feca9e3f6ec26c",
+      "bytes": 7008
+    },
+    {
+      "path": "tests/unit/test_paid_operation_receipts.py",
+      "sha256": "b00230f2b0926dd07d8df6f89e2182c7e34b0aaef5dbe0770fac632eb749f84f",
+      "bytes": 11689
+    },
+    {
+      "path": "tests/integration/test_authoritative_langgraph.py",
+      "sha256": "ebeab77efbd09db61701b1b288d908227a4b3018fa7fcbf2f6b7c764baf2acfa",
+      "bytes": 7254
+    },
+    {
+      "path": "docs/private/v5-stage2-complete-operation-receipt-coverage.md",
+      "sha256": "d3ab34ce3959772794cdb3bd918fd5cfafe3b9e301be4a914ff067f615c0cbc2",
+      "bytes": 5293
+    },
+    {
+      "path": "README.md",
+      "sha256": "ac7089adfedd047733f6ede314a2865004b885948a6528fa6f952b31a258098f",
+      "bytes": 20260
+    }
+  ],
+  "next_stage": "V5.3 evaluation contract freeze"
+}

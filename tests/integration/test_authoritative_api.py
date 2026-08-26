@@ -9,7 +9,10 @@ from claim_polygraph_ng.application.investigation_service import InvestigationSe
 from claim_polygraph_ng.application.langgraph_authoritative import (
     AuthoritativeFixtureLangGraphWorkflow,
 )
-from claim_polygraph_ng.domain.jobs import JobAdmissionPolicy
+from claim_polygraph_ng.domain.api import BoundedOperationBudgetContract
+from claim_polygraph_ng.domain.graph import ReviewInterruptPayload
+from claim_polygraph_ng.domain.jobs import JobAdmissionPolicy, JobSpec
+from claim_polygraph_ng.domain.models import VerdictLabel
 from claim_polygraph_ng.persistence import (
     SQLiteInvestigationRepository,
     SQLiteReviewLedger,
@@ -19,6 +22,18 @@ from claim_polygraph_ng.providers import (
     DeterministicModelProvider,
     DeterministicSearchProvider,
 )
+
+
+def test_review_interrupt_accepts_full_authoritative_review_reason():
+    payload = ReviewInterruptPayload(
+        thread_id="thread",
+        question="Should this investigation be approved?",
+        claim_text="A sufficiently detailed factual claim.",
+        provisional_verdict=VerdictLabel.UNSUPPORTED,
+        route_reason="r" * 2_000,
+    )
+
+    assert len(payload.route_reason) == 2_000
 
 
 def test_authoritative_job_exposes_checkpoint_sse_and_same_thread_review(tmp_path):
@@ -37,6 +52,16 @@ def test_authoritative_job_exposes_checkpoint_sse_and_same_thread_review(tmp_pat
         review_ledger=reviews,
     )
     queue = SQLiteJobQueue(tmp_path / "jobs.db", JobAdmissionPolicy())
+    operation_budget = BoundedOperationBudgetContract(
+        contract_id="integration-plan-v1",
+        plan_sha256="b" * 64,
+        maximum_search_calls=4,
+        maximum_model_calls=4,
+        maximum_fetch_calls=4,
+        maximum_provider_operations=12,
+        maximum_runtime_seconds=900,
+        maximum_cost_usd=0.05,
+    )
     app = create_app(
         ApiDependencies(
             investigations=investigations,
@@ -45,15 +70,24 @@ def test_authoritative_job_exposes_checkpoint_sse_and_same_thread_review(tmp_pat
             investigate=service.investigate,
             job_queue=queue,
             authoritative_workflow=workflow,
+            operation_budget=operation_budget,
         )
     )
 
     with TestClient(app) as client:
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json()["operation_budget"] == operation_budget.model_dump(mode="json")
+
         created = client.post(
             "/api/authoritative-jobs",
             json={"claim": "The fixture claim is true.", "idempotency_key": "stage9.10"},
         )
         assert created.status_code == 202
+        assert created.json()["operation_budget"] == operation_budget.model_dump(mode="json")
+        assert created.json()["job"]["spec"]["payload"][
+            "operation_budget"
+        ] == operation_budget.model_dump(mode="json")
         job_id = created.json()["job"]["job_id"]
         thread_id = created.json()["thread_id"]
 
@@ -78,9 +112,10 @@ def test_authoritative_job_exposes_checkpoint_sse_and_same_thread_review(tmp_pat
         assert reconstructed.status_code == 200
         assert reconstructed.json()["job"]["job_id"] == job_id
         assert reconstructed.json()["thread_id"] == thread_id
-        assert reconstructed.json()["graph"]["checkpoint_sequence"] == current["graph"][
-            "checkpoint_sequence"
-        ]
+        assert (
+            reconstructed.json()["graph"]["checkpoint_sequence"]
+            == current["graph"]["checkpoint_sequence"]
+        )
         if current["job"]["status"] == "interrupted":
             assert current["report_available"] is True
             investigation_id = current["investigation_id"]
@@ -133,9 +168,7 @@ def test_authoritative_job_exposes_checkpoint_sse_and_same_thread_review(tmp_pat
             assert payload["thread_id"] == thread_id
             assert payload["graph"]["phase"] == "complete"
             assert payload["review"]["chain_valid"] is True
-            investigation = client.get(
-                f"/api/investigations/{payload['investigation_id']}"
-            ).json()
+            investigation = client.get(f"/api/investigations/{payload['investigation_id']}").json()
             assert investigation["status"] == "completed"
             assert investigation["stage"] == "complete"
 
@@ -154,3 +187,70 @@ def test_legacy_read_routes_remain_available_with_authoritative_api(tmp_path):
         assert client.get("/api/investigations").status_code == 200
         assert client.get("/api/reviews").status_code == 200
         assert client.post("/api/investigations", json={"claim": "A claim"}).status_code == 503
+
+
+def test_restart_refuses_job_with_a_different_operation_budget(tmp_path):
+    investigations = SQLiteInvestigationRepository(tmp_path / "investigations.db")
+    reviews = SQLiteReviewLedger(tmp_path / "reviews.db")
+    service = InvestigationService(
+        repository=investigations,
+        model_provider=DeterministicModelProvider(),
+        search_provider=DeterministicSearchProvider(),
+    )
+    workflow = AuthoritativeFixtureLangGraphWorkflow(
+        service=service,
+        investigations=investigations,
+        langgraph_checkpoint_path=tmp_path / "langgraph.db",
+        state_checkpoint_path=tmp_path / "state.db",
+        review_ledger=reviews,
+    )
+    queue = SQLiteJobQueue(tmp_path / "jobs.db", JobAdmissionPolicy())
+    queue.initialize()
+    old_budget = BoundedOperationBudgetContract(
+        contract_id="old-plan-v1",
+        plan_sha256="c" * 64,
+        maximum_search_calls=4,
+        maximum_model_calls=4,
+        maximum_fetch_calls=4,
+        maximum_provider_operations=12,
+        maximum_runtime_seconds=900,
+        maximum_cost_usd=0.05,
+    )
+    new_budget = old_budget.model_copy(
+        update={"contract_id": "new-plan-v1", "plan_sha256": "d" * 64}
+    )
+    queued = queue.enqueue(
+        JobSpec(
+            idempotency_key="budget-restart-mismatch",
+            kind="authoritative_langgraph_investigation",
+            payload={
+                "claim": "A bounded replay claim.",
+                "thread_id": "bounded-restart-thread",
+                "operation_budget": old_budget.model_dump(mode="json"),
+            },
+            provider="deterministic",
+        )
+    ).job
+    app = create_app(
+        ApiDependencies(
+            investigations=investigations,
+            reviews=reviews,
+            graph_checkpoint_path=tmp_path / "legacy-graph.db",
+            investigate=service.investigate,
+            job_queue=queue,
+            authoritative_workflow=workflow,
+            operation_budget=new_budget,
+        )
+    )
+
+    with TestClient(app) as client:
+        current = client.get(f"/api/authoritative-jobs/{queued.job_id}").json()
+        for _ in range(100):
+            if current["job"]["status"] == "failed":
+                break
+            sleep(0.02)
+            current = client.get(f"/api/authoritative-jobs/{queued.job_id}").json()
+
+    assert current["job"]["status"] == "failed"
+    assert "operation budget does not match" in current["job"]["last_error"]
+    assert investigations.list_investigations() == ()

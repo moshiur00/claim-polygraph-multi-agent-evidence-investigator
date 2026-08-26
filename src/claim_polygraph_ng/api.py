@@ -14,6 +14,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse, StreamingResponse
 
+from claim_polygraph_ng.application.cost_ledger import build_investigation_cost_ledger
 from claim_polygraph_ng.application.langgraph_authoritative import (
     AuthoritativeFixtureLangGraphWorkflow,
 )
@@ -28,6 +29,7 @@ from claim_polygraph_ng.domain.api import (
     ApiStatus,
     AuthoritativeJobResponse,
     AuthoritativeReviewRequest,
+    BoundedOperationBudgetContract,
     CreateInvestigationRequest,
     EvidenceDispositionResponse,
     InvestigationJobResponse,
@@ -49,7 +51,6 @@ from claim_polygraph_ng.domain.investigation import (
     InvestigationReport,
     InvestigationStage,
     InvestigationStatus,
-    TraceEventType,
     utc_now,
 )
 from claim_polygraph_ng.domain.jobs import (
@@ -59,6 +60,11 @@ from claim_polygraph_ng.domain.jobs import (
     JobStatus,
 )
 from claim_polygraph_ng.domain.models import AtomicClaim, Evidence, Verdict
+from claim_polygraph_ng.domain.paid_operations import (
+    CostBillingBasis,
+    InvestigationCostTelemetryLedger,
+    PaidOperationKind,
+)
 from claim_polygraph_ng.domain.review import (
     ReviewAuditTrail,
     ReviewerDecisionRecord,
@@ -76,6 +82,7 @@ from claim_polygraph_ng.persistence.authoritative_graph import (
 )
 from claim_polygraph_ng.persistence.base import InvestigationRepository
 from claim_polygraph_ng.persistence.jobs import JobBackpressureError, SQLiteJobQueue
+from claim_polygraph_ng.persistence.paid_operations import SQLitePaidOperationLedger
 from claim_polygraph_ng.persistence.review import (
     ReviewConcurrencyError,
     ReviewLedgerError,
@@ -116,6 +123,8 @@ class ApiDependencies:
     model_provider: str = "deterministic"
     job_queue: SQLiteJobQueue | None = None
     authoritative_workflow: AuthoritativeFixtureLangGraphWorkflow | None = None
+    paid_operation_ledger: SQLitePaidOperationLedger | None = None
+    operation_budget: BoundedOperationBudgetContract | None = None
 
 
 def create_app(dependencies: ApiDependencies) -> FastAPI:
@@ -142,6 +151,18 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type", "X-Reviewer-Identity"],
     )
+
+    def persisted_operation_budget(job) -> BoundedOperationBudgetContract | None:
+        payload = job.spec.payload.get("operation_budget")
+        return (
+            BoundedOperationBudgetContract.model_validate(payload) if payload is not None else None
+        )
+
+    def require_matching_operation_budget(job) -> None:
+        """Prevent restart or retry under a different provider budget contract."""
+        persisted = persisted_operation_budget(job)
+        if persisted != dependencies.operation_budget:
+            raise RuntimeError("durable job operation budget does not match the active API budget")
 
     @app.get("/")
     def root() -> dict[str, str]:
@@ -235,12 +256,11 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                 job.spec.kind == "authoritative_langgraph_investigation"
                 and dependencies.authoritative_workflow is not None
             ):
+                require_matching_operation_budget(job)
                 thread_id = str(job.spec.payload["thread_id"])
 
                 def authoritative_safe_boundary() -> None:
-                    boundary = dependencies.job_queue.safe_boundary(
-                        job.job_id, "api-async-worker"
-                    )
+                    boundary = dependencies.job_queue.safe_boundary(job.job_id, "api-async-worker")
                     if boundary.status is JobStatus.CANCELLED:
                         raise RuntimeError("authoritative job cancelled at node boundary")
 
@@ -249,9 +269,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                     thread_id=thread_id,
                     safe_boundary=authoritative_safe_boundary,
                 )
-                current = dependencies.job_queue.safe_boundary(
-                    job.job_id, "api-async-worker"
-                )
+                current = dependencies.job_queue.safe_boundary(job.job_id, "api-async-worker")
                 if current.status is JobStatus.CANCELLED:
                     return True
                 if graph_result.interrupt is not None:
@@ -296,9 +314,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                         "api-async-worker",
                         classification=(
                             JobFailureClass.TRANSIENT
-                            if isinstance(
-                                error, (SearchProviderError, ModelUnavailableError)
-                            )
+                            if isinstance(error, (SearchProviderError, ModelUnavailableError))
                             else JobFailureClass.PERMANENT
                         ),
                         error=f"{type(error).__name__}: {error}",
@@ -341,14 +357,13 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
             retrieval_provider=dependencies.retrieval_provider,
             live_research=dependencies.live_research,
             model_provider=dependencies.model_provider,
+            operation_budget=dependencies.operation_budget,
         )
 
     def authoritative_response(job) -> AuthoritativeJobResponse:
         workflow = dependencies.authoritative_workflow
         if workflow is None:
-            raise HTTPException(
-                status_code=503, detail="authoritative LangGraph is not configured"
-            )
+            raise HTTPException(status_code=503, detail="authoritative LangGraph is not configured")
         thread_id = str(job.spec.payload.get("thread_id") or job.result_reference or "")
         if not thread_id:
             raise HTTPException(status_code=409, detail="job has no authoritative thread")
@@ -363,10 +378,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
         stored_report = None
         if state is not None and (
             state.final_report_ref is not None
-            or (
-                state.readiness_ref is not None
-                and state.publication_decision_ref is not None
-            )
+            or (state.readiness_ref is not None and state.publication_decision_ref is not None)
         ):
             try:
                 stored_report = load_report(
@@ -409,11 +421,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                 else ()
             )
             claim = (
-                stored_report.claim
-                if stored_report is not None
-                else claims[0]
-                if claims
-                else None
+                stored_report.claim if stored_report is not None else claims[0] if claims else None
             )
             verdict = (
                 stored_report.verdict
@@ -437,8 +445,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                     or (
                         stored_report is not None
                         and any(
-                            item.publication_blocking
-                            for item in stored_report.evidence_integrity
+                            item.publication_blocking for item in stored_report.evidence_integrity
                         )
                     )
                 )
@@ -471,17 +478,14 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                     allowed_decisions=allowed_decisions,
                 )
         decision_kind = (
-            trail.decisions[-1].kind.value
-            if trail is not None and trail.decisions
-            else None
+            trail.decisions[-1].kind.value if trail is not None and trail.decisions else None
         )
         publication_status = (
             "more_evidence_required"
             if decision_kind == "request_evidence"
             else "rejected"
             if decision_kind == "reject"
-            else
-            "published"
+            else "published"
             if state is not None
             and state.phase.value == "complete"
             and not state.publication_blocked
@@ -493,41 +497,40 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
             if job.status in {JobStatus.QUEUED, JobStatus.RUNNING}
             else job.status.value
         )
+        cost_ledger = None
         usage = None
         if state is not None:
-            usage_events = tuple(
-                event
-                for event in dependencies.investigations.list_events(
-                    state.investigation_id
-                )
-                if event.event_type is TraceEventType.MODEL_USAGE_RECORDED
+            investigation_events = dependencies.investigations.list_events(state.investigation_id)
+            receipts = (
+                dependencies.paid_operation_ledger.list_receipts(state.investigation_id)
+                if dependencies.paid_operation_ledger is not None
+                else ()
             )
-            if usage_events:
-                input_tokens = sum(
-                    int(event.details.get("input_tokens") or 0)
-                    for event in usage_events
-                )
-                cached_input_tokens = sum(
-                    int(event.details.get("cached_input_tokens") or 0)
-                    for event in usage_events
-                )
-                output_tokens = sum(
-                    int(event.details.get("output_tokens") or 0)
-                    for event in usage_events
-                )
+            cost_ledger = build_investigation_cost_ledger(
+                investigation_id=state.investigation_id,
+                events=investigation_events,
+                receipts=receipts,
+                checkpoint_search_calls=state.consumption.search_calls,
+                retrieval_provider=dependencies.retrieval_provider,
+                search_uses_external_plan=dependencies.retrieval_provider.startswith("serpapi"),
+            )
+            if cost_ledger.entries:
                 usage = InvestigationUsageSummary(
-                    model_calls=len(usage_events),
-                    input_tokens=input_tokens,
-                    cached_input_tokens=cached_input_tokens,
-                    output_tokens=output_tokens,
-                    total_tokens=input_tokens + output_tokens,
-                    estimated_cost_usd=sum(
-                        float(event.details.get("estimated_cost_usd") or 0)
-                        for event in usage_events
-                    ),
+                    model_calls=cost_ledger.model_calls,
+                    input_tokens=cost_ledger.input_tokens,
+                    cached_input_tokens=cost_ledger.cached_input_tokens,
+                    output_tokens=cost_ledger.output_tokens,
+                    total_tokens=cost_ledger.total_tokens,
+                    estimated_cost_usd=cost_ledger.measured_cost_usd,
                     unpriced_model_calls=sum(
-                        event.details.get("estimated_cost_usd") is None
-                        for event in usage_events
+                        item.attempts
+                        for item in cost_ledger.entries
+                        if item.kind is PaidOperationKind.MODEL
+                        and item.billing_basis
+                        in {
+                            CostBillingBasis.UNKNOWN_WITH_UPPER_BOUND,
+                            CostBillingBasis.LEGACY_UNKNOWN,
+                        }
                     ),
                 )
         return AuthoritativeJobResponse(
@@ -541,6 +544,8 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
             verdict=stored_report.verdict.label.value if stored_report is not None else None,
             report_available=stored_report is not None,
             usage=usage,
+            cost_ledger=cost_ledger,
+            operation_budget=persisted_operation_budget(job),
             events=dependencies.job_queue.audit_events(job.job_id)
             if dependencies.job_queue is not None
             else (),
@@ -566,7 +571,15 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                 JobSpec(
                     idempotency_key=key,
                     kind="authoritative_langgraph_investigation",
-                    payload={"claim": payload.claim, "thread_id": thread_id},
+                    payload={
+                        "claim": payload.claim,
+                        "thread_id": thread_id,
+                        "operation_budget": (
+                            dependencies.operation_budget.model_dump(mode="json")
+                            if dependencies.operation_budget is not None
+                            else None
+                        ),
+                    },
                     provider=dependencies.retrieval_provider,
                     maximum_attempts=2,
                 )
@@ -654,9 +667,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
             job = dependencies.job_queue.load(job_id)
             if job.spec.kind != "authoritative_langgraph_investigation":
                 raise HTTPException(status_code=404, detail="authoritative job not found")
-            job = dependencies.job_queue.request_cancellation(
-                job_id, actor=x_reviewer_identity
-            )
+            job = dependencies.job_queue.request_cancellation(job_id, actor=x_reviewer_identity)
             return authoritative_response(job)
         except HTTPException:
             raise
@@ -679,9 +690,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
         if job.spec.kind != "authoritative_langgraph_investigation":
             raise HTTPException(status_code=404, detail="authoritative job not found")
         try:
-            dependencies.authoritative_workflow.state_history(
-                str(job.spec.payload["thread_id"])
-            )
+            dependencies.authoritative_workflow.state_history(str(job.spec.payload["thread_id"]))
         except AuthoritativeCheckpointCorruptionError as error:
             raise HTTPException(
                 status_code=503,
@@ -726,8 +735,10 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
                     last_job_sequence = event.sequence
                 payload = authoritative_response(current)
                 yield f"event: authoritative_state\ndata: {payload.model_dump_json()}\n\n"
-                if not follow or current.status in TERMINAL_JOB_STATUSES or (
-                    current.status is JobStatus.INTERRUPTED
+                if (
+                    not follow
+                    or current.status in TERMINAL_JOB_STATUSES
+                    or (current.status is JobStatus.INTERRUPTED)
                 ):
                     break
                 yield ": keep-alive\n\n"
@@ -743,6 +754,34 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
     def list_investigations() -> list[Investigation]:
         return list(dependencies.investigations.list_investigations())
 
+    @app.get(
+        "/api/investigations/{investigation_id}/cost-ledger",
+        response_model=InvestigationCostTelemetryLedger,
+    )
+    def get_investigation_cost_ledger(
+        investigation_id: UUID,
+    ) -> InvestigationCostTelemetryLedger:
+        """Return canonical investigation-scoped usage; never process totals."""
+        _require_investigation(dependencies.investigations, investigation_id)
+        state = (
+            dependencies.authoritative_workflow.latest_state_for_investigation(investigation_id)
+            if dependencies.authoritative_workflow is not None
+            else None
+        )
+        receipts = (
+            dependencies.paid_operation_ledger.list_receipts(investigation_id)
+            if dependencies.paid_operation_ledger is not None
+            else ()
+        )
+        return build_investigation_cost_ledger(
+            investigation_id=investigation_id,
+            events=dependencies.investigations.list_events(investigation_id),
+            receipts=receipts,
+            checkpoint_search_calls=(state.consumption.search_calls if state else 0),
+            retrieval_provider=dependencies.retrieval_provider,
+            search_uses_external_plan=dependencies.retrieval_provider.startswith("serpapi"),
+        )
+
     @app.get("/api/operations/telemetry", response_model=TelemetrySnapshot)
     def get_telemetry() -> TelemetrySnapshot:
         if dependencies.telemetry is None:
@@ -753,9 +792,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
     def get_trace(trace_id: str) -> list[TelemetrySpan]:
         if dependencies.telemetry is None:
             raise HTTPException(status_code=503, detail="telemetry is not configured")
-        invalid_hex = any(
-            character not in "0123456789abcdef" for character in trace_id
-        )
+        invalid_hex = any(character not in "0123456789abcdef" for character in trace_id)
         if len(trace_id) != 32 or invalid_hex:
             raise HTTPException(status_code=422, detail="trace ID must be 32 lowercase hex digits")
         return list(dependencies.telemetry.trace(trace_id))
@@ -936,9 +973,7 @@ def create_app(dependencies: ApiDependencies) -> FastAPI:
         _require_investigation(dependencies.investigations, investigation_id)
         if dependencies.job_queue is None or dependencies.authoritative_workflow is None:
             raise HTTPException(status_code=503, detail="authoritative workflow is unavailable")
-        state = dependencies.authoritative_workflow.latest_state_for_investigation(
-            investigation_id
-        )
+        state = dependencies.authoritative_workflow.latest_state_for_investigation(investigation_id)
         if state is None:
             raise HTTPException(status_code=404, detail="authoritative workflow not found")
         job = dependencies.job_queue.find_by_thread_id(state.thread_id)

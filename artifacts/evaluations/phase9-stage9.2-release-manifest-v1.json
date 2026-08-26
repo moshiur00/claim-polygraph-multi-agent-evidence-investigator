@@ -4,7 +4,7 @@
     {
       "artifact_id": "investigation_service",
       "path": "src/claim_polygraph_ng/application/investigation_service.py",
-      "sha256": "6171c26f7d13414769f71cf44896ed799a38e0ec0f896fb795867f6bac9af0fb"
+      "sha256": "35ad86dd2265f90e0085f38cbd5015b814c50c20b3be5d767f06466e02e4346e"
     },
     {
       "artifact_id": "direct_evaluator",
@@ -29,7 +29,7 @@
     {
       "artifact_id": "stage9_1_contracts",
       "path": "artifacts/evaluations/phase9-stage9.1-operation-contracts-v1.json",
-      "sha256": "08fea833c75ae2ea7ddfcfa0722886da6a435119429c23a13c59897a57557c2d"
+      "sha256": "6afac7690406976b997a92ea1c7b2b8923f1f63465d72cc0dc6b67970710f704"
     },
     {
       "artifact_id": "stage9_2_report",

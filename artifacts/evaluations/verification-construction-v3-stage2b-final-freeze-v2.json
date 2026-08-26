@@ -1,0 +1,66 @@
+{
+  "audit_id": "verification-construction-v3-stage2b-final-freeze-v2",
+  "status": "passed",
+  "frozen": true,
+  "case_count": 60,
+  "annotated_cases": 60,
+  "approved_cases": 60,
+  "returned_cases": 0,
+  "exact_span_failures": 0,
+  "distinct_approval_failures": 0,
+  "split_counts": {
+    "calibration": 20,
+    "development": 20,
+    "held_out": 20
+  },
+  "dimension_counts": {
+    "count": 9,
+    "currency": 3,
+    "distance_or_mass": 7,
+    "duration": 3,
+    "percentage_or_rate": 12,
+    "pressure": 3,
+    "speed": 3,
+    "temperature": 5,
+    "temporal_instant": 6,
+    "temporal_interval_or_status": 9
+  },
+  "gold_label_counts": {
+    "deterministic_constructible": 28,
+    "fallback_eligible": 21,
+    "not_applicable": 4,
+    "unconstructible": 7
+  },
+  "amended_minimum_cases_per_dimension": 3,
+  "remediation_case_ids": [
+    "V3-009",
+    "V3-022",
+    "V3-031",
+    "V3-045",
+    "V3-053"
+  ],
+  "artifacts": [
+    {
+      "path": "benchmarks/verification_construction_v3_approved_frozen_v2.json",
+      "sha256": "6dd6e871d2b2432146a2cb8986e03c43acf27a8393258b74b60427a213cca948"
+    },
+    {
+      "path": "benchmarks/verification_construction_real_world_v3_frozen.json",
+      "sha256": "32244877f642526bcd4a765433b56aa08074e87573e02c0d3e0005032357b5d6"
+    },
+    {
+      "path": "artifacts/evaluations/verification-construction-v3-sampling-policy-amendment-v2.json",
+      "sha256": "a2942b6fd6a3e95d475123a6de81ab4cc7ff42346ba3774e7f5190df89821cb5"
+    },
+    {
+      "path": "benchmarks/verification_construction_v3_quota_remediation_candidates_v1.json",
+      "sha256": "89b7d1c64586a2fbcbed2bbd9fb2b0d238ca21287e876c72eaa0a94494a68a24"
+    }
+  ],
+  "controls": {
+    "human_decisions_modified": 0,
+    "model_calls": 0,
+    "paid_operations": 0,
+    "pdf_downloads": 0
+  }
+}

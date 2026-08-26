@@ -17,6 +17,7 @@ from claim_polygraph_ng.domain import (
     MaterialProposition,
     PropositionArgument,
     PropositionResolution,
+    PropositionScopeBinding,
     VerificationPacketV2,
 )
 from claim_polygraph_ng.domain.evidence_integrity import assess_evidence_integrity
@@ -24,6 +25,33 @@ from claim_polygraph_ng.domain.evidence_integrity import assess_evidence_integri
 _ABSOLUTE = re.compile(r"\b(all|always|every|exactly|never|only|no longer)\b", re.I)
 _CAUSAL = re.compile(r"\b(cause[sd]?|caused by|leads? to|results? in|because)\b", re.I)
 _INDIVIDUAL = re.compile(r"\b(every person|any person|everyone|all people)\b", re.I)
+_TOKEN = re.compile(r"[a-z0-9]+", re.I)
+_STOP = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "be",
+    "by",
+    "for",
+    "from",
+    "in",
+    "is",
+    "it",
+    "of",
+    "on",
+    "or",
+    "that",
+    "the",
+    "their",
+    "this",
+    "to",
+    "was",
+    "were",
+    "with",
+}
 
 
 def build_argument_ledger(
@@ -58,40 +86,47 @@ def build_argument_ledger(
     eligible = tuple(item for item in evidence if integrity[item.evidence_id].argument_eligible)
     approved = tuple(dict.fromkeys(item.evidence_id for item in eligible))
     usable = tuple(item for item in eligible if item.relevance_score >= 0.5)
-    stance_ids = {
-        stance: tuple(item.evidence_id for item in usable if item.stance is stance)
-        for stance in EvidenceStance
+    bindings = _scope_bindings(propositions, usable, verification)
+    evidence_by_id = {item.evidence_id: item for item in usable}
+    numerical_by_id = {
+        item.assertion_id: item
+        for item in (verification.numerical_assertions if verification else ())
     }
-    numerical_ids = (
-        tuple(item.assertion_id for item in verification.numerical_assertions)
-        if verification
-        else ()
-    )
-    temporal_ids = (
-        tuple(item.assertion_id for item in verification.temporal_assertions)
-        if verification
-        else ()
-    )
-    verification_states = (
-        tuple(item.state for item in verification.numerical_assertions)
-        + tuple(item.state for item in verification.temporal_assertions)
-        if verification
-        else ()
-    )
-    arguments = tuple(
-        PropositionArgument(
-            proposition_id=proposition.proposition_id,
-            resolution=_resolution(stance_ids, verification_states),
-            supporting_evidence_ids=stance_ids[EvidenceStance.SUPPORTS],
-            contradictory_evidence_ids=stance_ids[EvidenceStance.CONTRADICTS],
-            qualifying_evidence_ids=stance_ids[EvidenceStance.QUALIFIES],
-            contextual_evidence_ids=stance_ids[EvidenceStance.CONTEXT],
-            numerical_assertion_ids=numerical_ids,
-            temporal_assertion_ids=temporal_ids,
-            unresolved_reasons=_unresolved_reasons(stance_ids, verification_states),
+    temporal_by_id = {
+        item.assertion_id: item
+        for item in (verification.temporal_assertions if verification else ())
+    }
+    arguments = []
+    for binding in bindings:
+        local_evidence = tuple(evidence_by_id[item] for item in binding.evidence_ids)
+        stance_ids = {
+            stance: tuple(item.evidence_id for item in local_evidence if item.stance is stance)
+            for stance in EvidenceStance
+        }
+        verification_states = tuple(
+            numerical_by_id[item].state for item in binding.numerical_assertion_ids
+        ) + tuple(temporal_by_id[item].state for item in binding.temporal_assertion_ids)
+        arguments.append(
+            PropositionArgument(
+                proposition_id=binding.proposition_id,
+                resolution=_resolution(stance_ids, verification_states),
+                supporting_evidence_ids=stance_ids[EvidenceStance.SUPPORTS],
+                contradictory_evidence_ids=stance_ids[EvidenceStance.CONTRADICTS],
+                qualifying_evidence_ids=stance_ids[EvidenceStance.QUALIFIES],
+                contextual_evidence_ids=stance_ids[EvidenceStance.CONTEXT],
+                numerical_assertion_ids=binding.numerical_assertion_ids,
+                temporal_assertion_ids=binding.temporal_assertion_ids,
+                unresolved_reasons=tuple(
+                    dict.fromkeys(
+                        (
+                            *_unresolved_reasons(stance_ids, verification_states),
+                            *binding.unresolved_reasons,
+                        )
+                    )
+                ),
+            )
         )
-        for proposition in propositions
-    )
+    arguments = tuple(arguments)
     findings = tuple(
         finding
         for proposition, argument in zip(propositions, arguments, strict=True)
@@ -102,6 +137,7 @@ def build_argument_ledger(
         approved_evidence_ids=approved,
         propositions=propositions,
         arguments=arguments,
+        proposition_scope_bindings=bindings,
         challenge_findings=findings,
         provenance_requirement_state=(provenance.requirement_state.value if provenance else None),
         provenance_lower_bound=(
@@ -116,6 +152,94 @@ def build_argument_ledger(
             "cannot resolve a material proposition.",
             "Challenger rules identify review conditions, not verdict labels.",
         ),
+    )
+
+
+def _terms(text: str) -> set[str]:
+    return {token for token in _TOKEN.findall(text.casefold()) if token not in _STOP}
+
+
+def _best_proposition(text: str, propositions: tuple[MaterialProposition, ...]):
+    terms = _terms(text)
+    scored = sorted(
+        (
+            (len(terms & _terms(item.text)) / max(1, len(_terms(item.text))), item)
+            for item in propositions
+        ),
+        key=lambda pair: pair[0],
+        reverse=True,
+    )
+    if not scored or scored[0][0] < 0.20:
+        return None
+    if len(scored) > 1 and scored[0][0] - scored[1][0] < 0.10:
+        return None
+    return scored[0][1]
+
+
+def _scope_bindings(propositions, evidence, verification):
+    evidence_map = {item.proposition_id: [] for item in propositions}
+    numerical_map = {item.proposition_id: [] for item in propositions}
+    temporal_map = {item.proposition_id: [] for item in propositions}
+    unresolved = {item.proposition_id: [] for item in propositions}
+    single = len(propositions) == 1
+    for item in evidence:
+        target = propositions[0] if single else _best_proposition(item.passage, propositions)
+        if target is not None:
+            evidence_map[target.proposition_id].append(item.evidence_id)
+    for kind, assertions, target_map in (
+        ("numerical", verification.numerical_assertions if verification else (), numerical_map),
+        ("temporal", verification.temporal_assertions if verification else (), temporal_map),
+    ):
+        for assertion in assertions:
+            target = (
+                propositions[0]
+                if single
+                else _best_proposition(assertion.claim_text_span, propositions)
+            )
+            if target is None:
+                for proposition in propositions:
+                    unresolved[proposition.proposition_id].append(
+                        f"A {kind} assertion could not be bound unambiguously to this proposition."
+                    )
+            else:
+                scoped_evidence = set(evidence_map[target.proposition_id])
+                assertion_evidence = (
+                    set(assertion.evidence_ids)
+                    if kind == "numerical"
+                    else {observation.evidence_id for observation in assertion.observations}
+                )
+                resolved = assertion.state in {
+                    AssertionVerificationState.VERIFIED,
+                    AssertionVerificationState.CONTRADICTED,
+                    AssertionVerificationState.QUALIFIED,
+                }
+                if resolved and assertion_evidence and not (
+                    assertion_evidence & scoped_evidence
+                ):
+                    unresolved[target.proposition_id].append(
+                        f"A resolved {kind} assertion cited evidence outside this proposition's "
+                        "scope and was not bound."
+                    )
+                    continue
+                target_map[target.proposition_id].append(assertion.assertion_id)
+    return tuple(
+        PropositionScopeBinding(
+            proposition_id=item.proposition_id,
+            evidence_ids=tuple(evidence_map[item.proposition_id]),
+            numerical_assertion_ids=tuple(numerical_map[item.proposition_id]),
+            temporal_assertion_ids=tuple(temporal_map[item.proposition_id]),
+            binding_method=(
+                "single_proposition"
+                if single
+                else "deterministic_lexical"
+                if evidence_map[item.proposition_id]
+                or numerical_map[item.proposition_id]
+                or temporal_map[item.proposition_id]
+                else "unresolved"
+            ),
+            unresolved_reasons=tuple(dict.fromkeys(unresolved[item.proposition_id])),
+        )
+        for item in propositions
     )
 
 

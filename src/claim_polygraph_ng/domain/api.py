@@ -1,5 +1,6 @@
 """Typed HTTP API contracts for the Phase 7 console."""
 
+from typing import Literal
 from uuid import UUID
 
 from pydantic import Field
@@ -19,6 +20,7 @@ from claim_polygraph_ng.domain.graph import (
     ReviewInterruptPayload,
 )
 from claim_polygraph_ng.domain.jobs import DurableJob, JobAuditEvent
+from claim_polygraph_ng.domain.paid_operations import InvestigationCostTelemetryLedger
 from claim_polygraph_ng.domain.review import (
     ApprovalRecord,
     ReviewAuditTrail,
@@ -59,6 +61,20 @@ class SubmitRevisionRequest(DomainModel):
     revision: VerdictRevision
 
 
+class BoundedOperationBudgetContract(DomainModel):
+    """Effective fail-closed limits for one explicitly bounded replay process."""
+
+    mode: Literal["bounded_replay"] = "bounded_replay"
+    contract_id: str = Field(min_length=3, max_length=200)
+    plan_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    maximum_search_calls: int = Field(ge=1, le=100)
+    maximum_model_calls: int = Field(ge=1, le=100)
+    maximum_fetch_calls: int = Field(ge=1, le=500)
+    maximum_provider_operations: int = Field(ge=1, le=1_000)
+    maximum_runtime_seconds: int = Field(ge=10, le=86_400)
+    maximum_cost_usd: float = Field(gt=0, le=1_000)
+
+
 class ApiStatus(DomainModel):
     status: str
     api_version: str = "9.10"
@@ -67,6 +83,7 @@ class ApiStatus(DomainModel):
     retrieval_provider: str = "deterministic"
     live_research: bool = False
     model_provider: str = "deterministic"
+    operation_budget: BoundedOperationBudgetContract | None = None
 
 
 class CreateInvestigationRequest(DomainModel):
@@ -107,6 +124,8 @@ class AuthoritativeJobResponse(DomainModel):
     verdict: str | None = None
     report_available: bool = False
     usage: InvestigationUsageSummary | None = None
+    cost_ledger: InvestigationCostTelemetryLedger | None = None
+    operation_budget: BoundedOperationBudgetContract | None = None
     events: tuple[JobAuditEvent, ...] = ()
 
 

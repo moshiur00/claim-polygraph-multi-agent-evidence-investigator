@@ -4,6 +4,7 @@ from claim_polygraph_ng.domain import (
     ArgumentLedger,
     AssertionVerificationState,
     ChallengeSeverity,
+    FullReportCitationAssurance,
     InvestigationProvenance,
     JudgmentReadiness,
     JudgmentReadinessState,
@@ -27,6 +28,7 @@ def calculate_judgment_readiness(
     audits: tuple[SentenceAudit, ...] = (),
     unresolved_question_count: int = 0,
     social_policy: SocialEvidencePolicyResult | None = None,
+    full_report_assurance: FullReportCitationAssurance | None = None,
 ) -> JudgmentReadiness:
     """Calculate readiness from observable artifact conditions only."""
     material_ids = {
@@ -74,9 +76,22 @@ def calculate_judgment_readiness(
         }
         for item in assertions
     )
-    citation_complete = bool(audits) and all(
-        item.support_level is SupportLevel.FULL for item in audits
-    )
+    if full_report_assurance is not None:
+        citation_complete = (
+            full_report_assurance.publication_status.value == "ready"
+            and full_report_assurance.critical_failure_count == 0
+            and full_report_assurance.audited_material_sentence_count
+            == full_report_assurance.material_sentence_count
+            and all(
+                finding.status.value == "supported"
+                for finding in full_report_assurance.final_audit.findings
+                if finding.material
+            )
+        )
+    else:
+        citation_complete = bool(audits) and all(
+            item.support_level is SupportLevel.FULL for item in audits
+        )
     blocking = sum(
         item.severity is ChallengeSeverity.BLOCKING
         for item in ledger.challenge_findings

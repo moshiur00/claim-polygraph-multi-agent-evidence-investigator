@@ -1,0 +1,90 @@
+{
+  "audit_id": "v5-stage1-canonical-cost-ledger-v1",
+  "stage": "V5.1",
+  "status": "passed",
+  "scope": "Canonical per-investigation cost and telemetry reconstruction",
+  "release_gates": {
+    "per_investigation_scope_only": true,
+    "process_telemetry_not_used_for_investigation_cost": true,
+    "receipt_trace_checkpoint_reconciliation": true,
+    "external_plan_searches_are_not_reported_as_free": true,
+    "failed_usage_is_explicitly_unpriced": true,
+    "legacy_usage_response_is_retained": true,
+    "model_calls": 0,
+    "search_calls": 0,
+    "fetch_calls": 0
+  },
+  "expected_final_validation": {
+    "python_tests_passed": 762,
+    "python_tests_failed": 0,
+    "backend_lint_errors": 0,
+    "dashboard_tests_passed": 85,
+    "dashboard_tests_failed": 0,
+    "dashboard_lint_errors": 0,
+    "dashboard_build": "passed"
+  },
+  "accounting_boundary": {
+    "measured": "Persisted priced provider usage for this investigation.",
+    "lower_bound": "Measured total when unknown or external-plan operations exist.",
+    "excluded": "Process-wide telemetry and invented subscription allocation."
+  },
+  "missing_files": [],
+  "release_artifacts": [
+    {
+      "path": "src/claim_polygraph_ng/domain/paid_operations.py",
+      "sha256": "cb3b871026dbeff44e6ec18f6cc941395472daf5119e10ba2cecac536885225e",
+      "bytes": 9987
+    },
+    {
+      "path": "src/claim_polygraph_ng/application/cost_ledger.py",
+      "sha256": "54ba359f7b219713bdc52aadf114226ee933a950a74d1445a5244c4e40d16d3c",
+      "bytes": 12872
+    },
+    {
+      "path": "src/claim_polygraph_ng/domain/api.py",
+      "sha256": "93bc3528704d58490de6896c8f32bf797c5246267726e18071d7e0a1b0a71dd4",
+      "bytes": 4010
+    },
+    {
+      "path": "src/claim_polygraph_ng/api.py",
+      "sha256": "fb63cdd5a73d17df3276a2a967f611db4ea195ddd2f4f734847492f89134616e",
+      "bytes": 55700
+    },
+    {
+      "path": "src/claim_polygraph_ng/api_server.py",
+      "sha256": "ac5f4558ea4968d799649ca56ee8deebdf6e4ea64e3e2f41e37483a78561860b",
+      "bytes": 10724
+    },
+    {
+      "path": "dashboard/app/page.tsx",
+      "sha256": "5bc4650ac1acf135a5cfc0b9603e7686e702e95547f8934a3d85d26a3583d47e",
+      "bytes": 242862
+    },
+    {
+      "path": "tests/unit/test_v5_cost_ledger.py",
+      "sha256": "06291931c4ea147cb659e570229921a6b82922c405f509e12320875c25e36e08",
+      "bytes": 4134
+    },
+    {
+      "path": "tests/integration/test_api.py",
+      "sha256": "e895f3a26f714a7846c1fc9c4ba1a062acd4b77d351ca6cf70564caada503328",
+      "bytes": 18091
+    },
+    {
+      "path": "dashboard/tests/ui-stage5-workflow-source.test.mjs",
+      "sha256": "81c425e2b539ef0714881034c6d091e39b29bf7e2e16ab5168a2791c748d179a",
+      "bytes": 1567
+    },
+    {
+      "path": "docs/private/v5-stage1-canonical-cost-telemetry-ledger.md",
+      "sha256": "b7d0fd33deaadc4660466f9ee0bdc9161628628f64416895b1b423822fb5a181",
+      "bytes": 4644
+    },
+    {
+      "path": "README.md",
+      "sha256": "ac7089adfedd047733f6ede314a2865004b885948a6528fa6f952b31a258098f",
+      "bytes": 20260
+    }
+  ],
+  "next_stage": "V5.2 complete paid-operation receipt coverage and attribution"
+}

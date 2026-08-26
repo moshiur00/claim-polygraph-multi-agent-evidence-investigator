@@ -4,8 +4,10 @@ import asyncio
 import hashlib
 import json
 import time
+from dataclasses import dataclass
 from typing import Protocol
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from uuid import UUID
 
 from claim_polygraph_ng.analysis.social_urls import classify_social_url
 from claim_polygraph_ng.domain import (
@@ -15,8 +17,13 @@ from claim_polygraph_ng.domain import (
     SearchResult,
 )
 from claim_polygraph_ng.domain.telemetry import MetricName, SpanKind
+from claim_polygraph_ng.persistence.paid_operations import SQLitePaidOperationLedger
 from claim_polygraph_ng.persistence.research import SQLiteResearchRepository
-from claim_polygraph_ng.providers import SearchProvider
+from claim_polygraph_ng.providers import (
+    IdempotentContentFetcher,
+    IdempotentSearchProvider,
+    SearchProvider,
+)
 from claim_polygraph_ng.retrieval import ContentFetcher, FetchedDocument
 from claim_polygraph_ng.telemetry import TelemetryCollector
 
@@ -31,6 +38,15 @@ class ResearchWorker(Protocol):
     ) -> ResearchResult: ...
 
 
+@dataclass(frozen=True)
+class ResearchOperationContext:
+    """Durable identity supplied by a coordinator-issued assignment."""
+
+    investigation_id: UUID
+    node_id: str
+    worker_id: str
+
+
 class SharedResearchOperations:
     """Coalesce identical in-flight work and reuse successful durable results."""
 
@@ -41,16 +57,29 @@ class SharedResearchOperations:
         search_provider: SearchProvider,
         fetcher: ContentFetcher,
         telemetry: TelemetryCollector | None = None,
+        paid_operation_ledger: SQLitePaidOperationLedger | None = None,
+        receipt_guard_search: bool = False,
+        receipt_guard_fetch: bool = False,
     ) -> None:
         self._repository = repository
         self._search_provider = search_provider
         self._fetcher = fetcher
         self._telemetry = telemetry
+        self._paid_operation_ledger = paid_operation_ledger
+        self._receipt_guard_search = receipt_guard_search
+        self._receipt_guard_fetch = receipt_guard_fetch
+        if (receipt_guard_search or receipt_guard_fetch) and paid_operation_ledger is None:
+            raise ValueError("receipt-guarded research requires a paid-operation ledger")
         self._search_tasks: dict[str, asyncio.Task[tuple[SearchResult, ...]]] = {}
         self._fetch_tasks: dict[str, asyncio.Task[FetchedDocument]] = {}
         self._task_lock = asyncio.Lock()
 
-    async def search(self, request: SearchRequest) -> tuple[SearchResult, ...]:
+    async def search(
+        self,
+        request: SearchRequest,
+        *,
+        context: ResearchOperationContext | None = None,
+    ) -> tuple[SearchResult, ...]:
         cache_key = _search_cache_key(self._search_provider.provider_id, request)
         cached = self._repository.get_search(cache_key)
         if cached is not None:
@@ -58,11 +87,16 @@ class SharedResearchOperations:
         task = await self._shared_task(
             self._search_tasks,
             cache_key,
-            lambda: self._search_and_store(cache_key, request),
+            lambda: self._search_and_store(cache_key, request, context),
         )
         return await task
 
-    async def fetch(self, url: str) -> FetchedDocument:
+    async def fetch(
+        self,
+        url: str,
+        *,
+        context: ResearchOperationContext | None = None,
+    ) -> FetchedDocument:
         if classify_social_url(url) is not None:
             raise ValueError(
                 "generic research fetch is prohibited for classified social URLs"
@@ -74,7 +108,7 @@ class SharedResearchOperations:
         task = await self._shared_task(
             self._fetch_tasks,
             cache_key,
-            lambda: self._fetch_and_store(cache_key, url),
+            lambda: self._fetch_and_store(cache_key, url, context),
         )
         return await task
 
@@ -82,11 +116,24 @@ class SharedResearchOperations:
         self,
         cache_key: str,
         request: SearchRequest,
+        context: ResearchOperationContext | None,
     ) -> tuple[SearchResult, ...]:
+        provider = self._search_provider
+        if self._receipt_guard_search:
+            if context is None:
+                raise ValueError("paid-capable search requires a durable operation context")
+            assert self._paid_operation_ledger is not None
+            provider = IdempotentSearchProvider(
+                provider=self._search_provider,
+                ledger=self._paid_operation_ledger,
+                investigation_id=context.investigation_id,
+                node_id=context.node_id,
+                worker_id=context.worker_id,
+            )
         started = time.perf_counter()
         try:
             if self._telemetry is None:
-                results = await self._search_provider.search(request)
+                results = await provider.search(request)
             else:
                 with self._telemetry.span(
                     "provider.search",
@@ -96,7 +143,7 @@ class SharedResearchOperations:
                         "research.path": request.research_path.value,
                     },
                 ):
-                    results = await self._search_provider.search(request)
+                    results = await provider.search(request)
         except Exception:
             if self._telemetry is not None:
                 self._telemetry.metric(
@@ -116,8 +163,25 @@ class SharedResearchOperations:
         self._repository.save_search(cache_key, results)
         return results
 
-    async def _fetch_and_store(self, cache_key: str, url: str) -> FetchedDocument:
-        document = await self._fetcher.fetch(url)
+    async def _fetch_and_store(
+        self,
+        cache_key: str,
+        url: str,
+        context: ResearchOperationContext | None,
+    ) -> FetchedDocument:
+        fetcher = self._fetcher
+        if self._receipt_guard_fetch:
+            if context is None:
+                raise ValueError("paid-capable fetch requires a durable operation context")
+            assert self._paid_operation_ledger is not None
+            fetcher = IdempotentContentFetcher(
+                fetcher=self._fetcher,
+                ledger=self._paid_operation_ledger,
+                investigation_id=context.investigation_id,
+                node_id=context.node_id,
+                worker_id=context.worker_id,
+            )
+        document = await fetcher.fetch(url)
         self._repository.save_fetch(cache_key, document)
         return document
 

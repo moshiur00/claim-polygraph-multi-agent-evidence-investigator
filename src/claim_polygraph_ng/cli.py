@@ -7,7 +7,7 @@ import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -59,9 +59,11 @@ from claim_polygraph_ng.evaluation import (
     verify_phase4_manifest,
 )
 from claim_polygraph_ng.persistence import SQLiteInvestigationRepository, SQLiteReviewLedger
+from claim_polygraph_ng.persistence.paid_operations import SQLitePaidOperationLedger
 from claim_polygraph_ng.providers import (
     DeterministicModelProvider,
     DeterministicSearchProvider,
+    IdempotentSearchProvider,
     OllamaStructuredModelProvider,
     OpenAIStructuredModelProvider,
     SearXNGSearchProvider,
@@ -800,6 +802,11 @@ def _investigate(
         openai_fast_model,
         openai_timeout,
     )
+    state = artifacts / ".state"
+    state.mkdir(parents=True, exist_ok=True)
+    paid_operation_ledger = SQLitePaidOperationLedger(state / "paid-operations.db")
+    receipt_guard_model = model_provider.provider_id.startswith("openai:")
+    receipt_guard_search = search_provider.provider_id.startswith("serpapi:")
 
     if complex_mode:
         complex_service = ComplexInvestigationService(
@@ -807,6 +814,9 @@ def _investigate(
             model_provider=model_provider,
             search_provider=search_provider,
             content_fetcher=content_fetcher,
+            paid_operation_ledger=paid_operation_ledger,
+            receipt_guard_model=receipt_guard_model,
+            receipt_guard_search=receipt_guard_search,
         )
         complex_report = asyncio.run(complex_service.investigate(claim))
         events = repository.list_events(complex_report.investigation.investigation_id)
@@ -827,11 +837,12 @@ def _investigate(
         model_provider=model_provider,
         search_provider=search_provider,
         content_fetcher=content_fetcher,
+        paid_operation_ledger=paid_operation_ledger,
+        receipt_guard_model=receipt_guard_model,
+        receipt_guard_search=receipt_guard_search,
     )
     selected_mode = parse_orchestrator_mode(orchestrator_mode)
     if selected_mode is OrchestratorMode.LANGGRAPH:
-        state = artifacts / ".state"
-        state.mkdir(parents=True, exist_ok=True)
         orchestrator = LangGraphInvestigationOrchestrator(
             investigate_authoritatively=service.investigate,
             checkpoint_path=state / "langgraph-checkpoints.db",
@@ -887,11 +898,17 @@ def _resume_complex(
         openai_fast_model,
         openai_timeout,
     )
+    state = artifacts / ".state"
+    state.mkdir(parents=True, exist_ok=True)
+    paid_operation_ledger = SQLitePaidOperationLedger(state / "paid-operations.db")
     service = ComplexInvestigationService(
         repository=repository,
         model_provider=model_provider,
         search_provider=search_provider,
         content_fetcher=content_fetcher,
+        paid_operation_ledger=paid_operation_ledger,
+        receipt_guard_model=model_provider.provider_id.startswith("openai:"),
+        receipt_guard_search=search_provider.provider_id.startswith("serpapi:"),
     )
     report = asyncio.run(service.resume(investigation_id))
     events = repository.list_events(investigation_id)
@@ -1017,6 +1034,9 @@ def _evaluate(
     else:
         reasoning_mode = "deterministic_reasoning"
     provider_mode = f"{retrieval_mode}+{reasoning_mode}"
+    evaluation_receipts = SQLitePaidOperationLedger(
+        output_path.parent / ".paid-operations.db"
+    )
 
     def case_search_provider(case):
         if benchmark_evidence:
@@ -1041,11 +1061,15 @@ def _evaluate(
         return search_provider
 
     def service_factory(case) -> InvestigationService:
+        case_provider = case_search_provider(case)
         return InvestigationService(
             repository=repository,
             model_provider=model_provider,
-            search_provider=case_search_provider(case),
+            search_provider=case_provider,
             content_fetcher=content_fetcher,
+            paid_operation_ledger=evaluation_receipts,
+            receipt_guard_model=model_provider.provider_id.startswith("openai:"),
+            receipt_guard_search=case_provider.provider_id.startswith("serpapi:"),
         )
 
     if complex_mode:
@@ -1067,6 +1091,11 @@ def _evaluate(
                     else None
                 ),
                 content_fetcher=content_fetcher,
+                paid_operation_ledger=evaluation_receipts,
+                receipt_guard_model=model_provider.provider_id.startswith("openai:"),
+                receipt_guard_search=shared_search_provider.provider_id.startswith(
+                    "serpapi:"
+                ),
             )
 
         complex_summary = asyncio.run(
@@ -1193,6 +1222,23 @@ def _evaluate_retrieval(
             searxng_engines,
             serpapi,
         )
+        if live_provider.provider_id.startswith("serpapi:"):
+            live_provider = IdempotentSearchProvider(
+                provider=live_provider,
+                ledger=SQLitePaidOperationLedger(
+                    output_path.parent / ".paid-operations.db"
+                ),
+                investigation_id=uuid5(
+                    NAMESPACE_URL,
+                    (
+                        f"claim-polygraph:retrieval:{dataset.dataset_id}:"
+                        f"{dataset.version}:{output_path.resolve()}"
+                    ),
+                ),
+                node_id="execute_research",
+                worker_id=f"retrieval-evaluation:{dataset.dataset_id}",
+                engine=serpapi.engine,
+            )
         if snapshot_output is not None:
             recording_provider = RecordingSearchProvider(live_provider)
             provider = recording_provider

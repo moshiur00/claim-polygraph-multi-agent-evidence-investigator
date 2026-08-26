@@ -13,6 +13,8 @@ from claim_polygraph_ng.evaluation.phase5_manifest import (
     verify_phase5_manifest,
 )
 
+pytestmark = pytest.mark.local_artifact_audit
+
 
 def test_repository_phase5_manifest_verifies() -> None:
     root = Path(__file__).parents[2]

@@ -2,11 +2,15 @@
 
 from pathlib import Path
 
+import pytest
+
 from claim_polygraph_ng.evaluation.phase9_baseline import (
     build_phase9_baseline,
     load_phase9_baseline,
     verify_phase9_baseline,
 )
+
+pytestmark = pytest.mark.local_artifact_audit
 
 
 def test_repository_phase9_baseline_is_complete_and_valid() -> None:

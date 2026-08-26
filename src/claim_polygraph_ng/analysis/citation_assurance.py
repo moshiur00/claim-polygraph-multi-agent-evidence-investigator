@@ -25,6 +25,11 @@ _MATERIAL_CLAUSE_BOUNDARY = re.compile(
     r"(?:;|,\s+|\s+)\b(?:but|although|however|while|whereas)\b\s*",
     re.IGNORECASE,
 )
+_EVIDENCE_ABSENCE_INFERENCE = re.compile(
+    r"\b(?:absence|lack|no)\b.{0,100}\b(?:counter[ -]?evidence|"
+    r"contradict(?:ing|ory)? evidence|qualifying evidence|evidence against)\b",
+    re.IGNORECASE,
+)
 
 
 def audit_structured_assertions(
@@ -276,14 +281,13 @@ def _material_assertions(
         for ordinal, sentence in enumerate(clauses):
             candidate_records = tuple(records[item] for item in verdict_citations)
             required_phrases = _required_phrases(sentence, candidate_records)
-            cited_evidence_ids = tuple(
-                item.evidence_id
-                for item in candidate_records
-                if any(
-                    _normalize(phrase) in _normalize(item.passage)
-                    for phrase in required_phrases
-                )
-            )
+            # Preserve the application-owned citation mapping for the audit.  A
+            # failed lexical/support check is evidence *about* a bad citation;
+            # deleting the link here incorrectly turns it into a missing
+            # citation and makes citation precision impossible to measure.
+            # _audit_one remains the fail-closed authority for packet, stance
+            # and required-phrase validation.
+            cited_evidence_ids = verdict_citations
             assertions.append(
                 StructuredReportAssertion(
                     assertion_id=uuid5(
@@ -316,7 +320,9 @@ def _material_clauses(sentence: str) -> tuple[str, ...]:
     )
     if any(_normalize(item).endswith(("because", "although", "while")) for item in clauses):
         return (sentence,)
-    return clauses or (sentence,)
+    if clauses:
+        return clauses
+    return (sentence,) if len(_normalize(sentence).split()) >= 3 else ()
 
 
 def _assertion_stance(
@@ -327,6 +333,14 @@ def _assertion_stance(
 ) -> EvidenceStance:
     """Infer a bounded clause stance instead of copying the verdict-wide stance."""
     lowered = _normalize(sentence)
+    # A report may describe the search packet, but the absence of discovered
+    # counterevidence is not itself qualifying or affirmative factual evidence.
+    # Preserve the verdict-compatible fallback so the normal fail-closed audit
+    # rejects the meta-claim and bounded revision can replace it only with an
+    # exact approved passage of the same stance.  If no such passage exists,
+    # revision cannot proceed and publication remains blocked.
+    if _EVIDENCE_ABSENCE_INFERENCE.search(lowered):
+        return fallback
     qualification_markers = (
         "although",
         "however",
@@ -416,11 +430,24 @@ def _passage_excerpt(passage: str) -> str:
 
 
 def _sentences(text: str) -> tuple[str, ...]:
-    return tuple(
+    """Split prose while attaching list ordinals to their following sentence."""
+    parts = [
         item.strip()
         for item in _SENTENCE_BOUNDARY.split(" ".join(text.split()))
         if item.strip()
-    )
+    ]
+    sentences: list[str] = []
+    prefix = ""
+    for item in parts:
+        if len(_normalize(item).split()) < 3:
+            prefix = " ".join(part for part in (prefix, item) if part)
+            continue
+        sentence = " ".join(part for part in (prefix, item) if part)
+        prefix = ""
+        sentences.append(sentence)
+    if prefix and sentences:
+        sentences[-1] = f"{sentences[-1]} {prefix}"
+    return tuple(sentences)
 
 
 def _verdict_stance(label: VerdictLabel) -> EvidenceStance:

@@ -135,3 +135,25 @@ def test_latest_append_only_disposition_controls_effective_use() -> None:
     assert assessment.approved_use is EvidentiaryUse.EXCLUDED
     assert not assessment.argument_eligible
     assert assessment.publication_blocking
+
+
+def test_irrelevant_stance_is_never_argument_or_citation_eligible() -> None:
+    evidence = Evidence(
+        claim_id=uuid4(),
+        source_id=uuid4(),
+        passage="This clean passage concerns a different subject.",
+        stance=EvidenceStance.IRRELEVANT,
+        relevance_score=0.2,
+        evidentiary_use=EvidentiaryUse.QUALIFIED_OBSERVATION,
+    )
+
+    assessment = assess_evidence_integrity(
+        evidence,
+        claim_text="The submitted claim is false.",
+    )
+
+    assert assessment.approved_use is EvidentiaryUse.QUALIFIED_OBSERVATION
+    assert "evidentiary_use_not_argument_eligible" in assessment.reason_codes
+    assert not assessment.argument_eligible
+    assert not assessment.citation_eligible
+    assert not assessment.decisive_use_eligible

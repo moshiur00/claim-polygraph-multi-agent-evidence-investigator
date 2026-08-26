@@ -14,6 +14,7 @@ from claim_polygraph_ng.domain import (
     ChallengeKind,
     Evidence,
     EvidenceStance,
+    MaterialProposition,
     NormalizedNumericValue,
     NumericalAssertionVerification,
     NumericComparator,
@@ -41,9 +42,7 @@ def test_ledger_maps_stances_and_absolute_wording_challenge() -> None:
     argument = ledger.arguments[0]
     assert argument.resolution is PropositionResolution.QUALIFIED
     assert argument.supporting_evidence_ids == (supporting.evidence_id,)
-    assert ChallengeKind.ABSOLUTE_WORDING in {
-        item.kind for item in ledger.challenge_findings
-    }
+    assert ChallengeKind.ABSOLUTE_WORDING in {item.kind for item in ledger.challenge_findings}
 
 
 def test_verification_and_missing_counterevidence_create_bounded_findings() -> None:
@@ -64,9 +63,7 @@ def test_verification_and_missing_counterevidence_create_bounded_findings() -> N
         approved_evidence_ids=(support.evidence_id,),
         numerical_assertions=(assertion,),
     )
-    ledger = build_argument_ledger(
-        claim=claim, evidence=(support,), verification=verification
-    )
+    ledger = build_argument_ledger(claim=claim, evidence=(support,), verification=verification)
     kinds = {item.kind for item in ledger.challenge_findings}
 
     assert {
@@ -126,3 +123,69 @@ def test_contaminated_evidence_remains_outside_argument_resolution() -> None:
     assert ChallengeKind.MISSING_COUNTEREVIDENCE not in {
         item.kind for item in ledger.challenge_findings
     }
+
+
+def test_compound_claim_evidence_is_scoped_to_one_matching_proposition() -> None:
+    claim = AtomicClaim(
+        text="Mars has two moons, while Venus has no natural moons.",
+        checkworthiness=1,
+    )
+    mars = MaterialProposition(
+        proposition_id=uuid4(),
+        claim_id=claim.claim_id,
+        text="Mars has two moons.",
+    )
+    venus = MaterialProposition(
+        proposition_id=uuid4(),
+        claim_id=claim.claim_id,
+        text="Venus has no natural moons.",
+    )
+    mars_evidence = Evidence(
+        claim_id=claim.claim_id,
+        source_id=uuid4(),
+        passage="Mars has two small moons named Phobos and Deimos.",
+        stance=EvidenceStance.SUPPORTS,
+        relevance_score=1,
+    )
+    venus_evidence = Evidence(
+        claim_id=claim.claim_id,
+        source_id=uuid4(),
+        passage="Venus has no natural satellites or moons.",
+        stance=EvidenceStance.SUPPORTS,
+        relevance_score=1,
+    )
+
+    ledger = build_argument_ledger(
+        claim=claim,
+        evidence=(mars_evidence, venus_evidence),
+        propositions=(mars, venus),
+    )
+
+    by_proposition = {item.proposition_id: item for item in ledger.arguments}
+    assert by_proposition[mars.proposition_id].supporting_evidence_ids == (
+        mars_evidence.evidence_id,
+    )
+    assert by_proposition[venus.proposition_id].supporting_evidence_ids == (
+        venus_evidence.evidence_id,
+    )
+    assert len(ledger.proposition_scope_bindings) == 2
+
+
+def test_ambiguous_compound_evidence_fails_closed() -> None:
+    claim = AtomicClaim(text="Alpha rises while Beta rises.", checkworthiness=1)
+    propositions = (
+        MaterialProposition(proposition_id=uuid4(), claim_id=claim.claim_id, text="Alpha rises."),
+        MaterialProposition(proposition_id=uuid4(), claim_id=claim.claim_id, text="Beta rises."),
+    )
+    ambiguous = Evidence(
+        claim_id=claim.claim_id,
+        source_id=uuid4(),
+        passage="Alpha and Beta both rise.",
+        stance=EvidenceStance.SUPPORTS,
+        relevance_score=1,
+    )
+
+    ledger = build_argument_ledger(claim=claim, evidence=(ambiguous,), propositions=propositions)
+
+    assert all(not item.supporting_evidence_ids for item in ledger.arguments)
+    assert all(item.resolution is PropositionResolution.UNRESOLVED for item in ledger.arguments)

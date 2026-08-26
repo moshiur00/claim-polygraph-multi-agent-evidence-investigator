@@ -82,6 +82,12 @@ from claim_polygraph_ng.analysis.numerical_verification import (
     RankOrder,
     verify_numerical_assertion,
 )
+from claim_polygraph_ng.analysis.passage_selection import select_claim_focused_passage
+from claim_polygraph_ng.analysis.proposition_stance import (
+    PropositionStanceAssessment,
+    evidence_with_reassessed_stance,
+    reassess_proposition_stance,
+)
 from claim_polygraph_ng.analysis.provenance_links import (
     PROVENANCE_LINK_VERSION,
     ExtractedProvenanceLink,
@@ -92,11 +98,17 @@ from claim_polygraph_ng.analysis.readiness import (
     READINESS_VERSION,
     calculate_judgment_readiness,
 )
+from claim_polygraph_ng.analysis.research_queries import build_research_queries
 from claim_polygraph_ng.analysis.research_routing import (
     route_research_roles,
     route_targeted_research_roles,
 )
 from claim_polygraph_ng.analysis.review_routing import route_human_review
+from claim_polygraph_ng.analysis.scoped_reconciliation import (
+    build_shadow_reconciliation_observation,
+    build_shadow_reconciliation_observation_safe,
+    reconcile_scoped_label,
+)
 from claim_polygraph_ng.analysis.source_quality import (
     SOURCE_QUALITY_VERSION,
     DimensionAssessment,
@@ -116,6 +128,11 @@ from claim_polygraph_ng.analysis.sufficiency import (
     calculate_evidence_gain,
     satisfied_requirement_ids,
     targeted_roles,
+)
+from claim_polygraph_ng.analysis.targeted_quality import (
+    TARGETED_QUALITY_VERSION,
+    correct_explicit_affirmation_stances,
+    normalize_independence_plan,
 )
 from claim_polygraph_ng.analysis.temporal_verification import (
     TEMPORAL_VERIFIER_VERSION,
@@ -140,6 +157,7 @@ __all__ = [
     "PROVENANCE_LINK_VERSION",
     "READINESS_VERSION",
     "SOURCE_QUALITY_VERSION",
+    "TARGETED_QUALITY_VERSION",
     "TEMPORAL_VERIFIER_VERSION",
     "CanonicalizationReason",
     "CanonicalizationResult",
@@ -159,6 +177,7 @@ __all__ = [
     "NearDuplicateSignals",
     "NumericalEvidenceOperand",
     "NumericalVerificationRequest",
+    "PropositionStanceAssessment",
     "ProvenanceLinkType",
     "QualityFinding",
     "RankOrder",
@@ -184,6 +203,9 @@ __all__ = [
     "audit_structured_assertions",
     "bridge_legacy_verification",
     "build_argument_ledger",
+    "build_research_queries",
+    "build_shadow_reconciliation_observation",
+    "build_shadow_reconciliation_observation_safe",
     "calculate_evidence_gain",
     "calculate_independence_features",
     "calculate_judgment_readiness",
@@ -193,20 +215,26 @@ __all__ = [
     "consolidate_evidence",
     "constrain_parent_verdict",
     "construct_linked_assertions",
+    "correct_explicit_affirmation_stances",
     "deterministic_stance_label",
     "enforce_judgment_policy",
+    "evidence_with_reassessed_stance",
     "extract_provenance_links",
     "extract_verification_candidates",
     "fingerprint_content",
     "infer_evidence_families",
     "normalize_exact_content",
+    "normalize_independence_plan",
     "reassess_full_report_assurance",
+    "reassess_proposition_stance",
+    "reconcile_scoped_label",
     "resolve_assisted_eligibility",
     "route_construction_eligibility",
     "route_human_review",
     "route_research_roles",
     "route_targeted_research_roles",
     "satisfied_requirement_ids",
+    "select_claim_focused_passage",
     "stance_profile",
     "targeted_roles",
     "verify_claim_context",

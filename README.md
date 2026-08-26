@@ -1,12 +1,13 @@
 # Claim Polygraph NG
 
-### An auditable, multi-agent evidence investigation system for journalists
+### An auditable, multi-agent evidence investigation system for anyone checking a claim
 
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![LangGraph](https://img.shields.io/badge/Orchestration-LangGraph-1C3C3C)](docs/adr/0021-promote-unified-authoritative-langgraph.md)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](src/claim_polygraph_ng/api.py)
 [![Next.js](https://img.shields.io/badge/Dashboard-Next.js-000000?logo=nextdotjs&logoColor=white)](dashboard)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](pyproject.toml)
+[![CI](https://github.com/moshiur00/claim-polygraph-multi-agent-evidence-investigator/actions/workflows/ci.yml/badge.svg)](https://github.com/moshiur00/claim-polygraph-multi-agent-evidence-investigator/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Claim Polygraph NG investigates factual claims by decomposing the research
 problem, assigning bounded specialist roles, retrieving supporting and
@@ -23,11 +24,13 @@ It is built around a simple principle:
 
 ## Why this project exists
 
-Search engines return documents; language models return answers. Journalists
-and researchers need something between them: a recoverable investigation that
-can explain where each material assertion came from, whether apparently
-independent sources share one origin, what evidence weakens the conclusion,
-and why the report is—or is not—safe to publish.
+Search engines return documents; language models return answers. Anyone
+checking a consequential claim needs something between them: a recoverable
+investigation that can explain where each material assertion came from,
+whether apparently independent sources share one origin, what evidence
+weakens the conclusion, and why the report is—or is not—safe to rely on or
+publish. Journalists and researchers are important use cases, not the only
+users.
 
 Claim Polygraph NG explores that problem as an end-to-end software system,
 not only as a prompt:
@@ -86,8 +89,10 @@ flowchart LR
 12. **Complete** — persists the final report and immutable investigation
     history.
 
-The internal, developer-oriented description of every stage is maintained in
-`docs/private/AUTHORITATIVE_WORKFLOW_STAGE_GUIDE.md` for local project use.
+The public workflow and evaluation boundaries are summarized in the
+[V5 evaluation and release plan](docs/V5_EVALUATION_AND_RELEASE_PLAN.md).
+More detailed working notes remain local and are intentionally excluded from
+the portfolio branch.
 
 ## What makes the implementation interesting
 
@@ -270,6 +275,47 @@ ADRs.
 The proposed V4 promotion boundary is documented in
 [ADR 0024](docs/adr/0024-promote-bounded-assisted-verification-construction-v4.md).
 
+The V5.0 release reconciliation established the current development baseline:
+
+| Gate | Result |
+|---|---:|
+| Complete Python regression | 756 passed, 0 failed |
+| Backend lint | Passed |
+| Dashboard tests | 85 passed, 0 failed |
+| Dashboard lint and production build | Passed |
+| Docker Compose configuration | Valid |
+| Model, search, or provider calls during reconciliation | 0 |
+
+V5.0 also reconciled canonical report reconstruction, fail-closed export
+behavior, release hashes, and version-control packaging without rerunning any
+sealed evaluation.
+
+V5.1 adds a canonical, reconstructable cost and telemetry ledger for each
+investigation. It reconciles durable paid-operation receipts, persisted
+provider-usage trace events, and research-checkpoint search counts without
+using process-wide telemetry. Measured model charges are separated from
+unallocated external-plan searches and unknown usage, so a partial total is
+displayed as a lower bound rather than as a misleading zero. The ledger is
+available from `GET /api/investigations/{investigation_id}/cost-ledger`; the
+legacy job `usage` object remains available for compatible clients.
+
+V5.2 completes receipt coverage for new paid-capable model, search, and fetch
+operations. Canonical operation identities now survive retries, failures,
+cancellation, process restart, checkpoint recovery, and result replay.
+Cancellation after provider start fails closed as ambiguous, while completed
+results are replayed without a duplicate provider call. Receipt keys are
+carried through provider traces and durable workflow checkpoints.
+
+V5.3 freezes the end-to-end evaluation contract before new benchmark
+collection or provider execution. The plan uses a 40-claim development pilot,
+20 calibration claims, and 40 new sealed held-out claims. It defines exact
+metrics for verdicts, citations, retrieval, independence, verification, review
+routing, cost, latency, recovery, and accessibility, plus a four-way supervisor
+and multi-agent ablation. Prior phase cases remain regression-only; calibration
+cannot drive tuning; held-out evaluation is one-time and explicitly
+authorized. See the
+[V5 evaluation and release plan](docs/V5_EVALUATION_AND_RELEASE_PLAN.md).
+
 ## Run the local product
 
 ### Prerequisites
@@ -331,8 +377,25 @@ is SerpAPI.
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -e ".[dev]"
 .\.venv\Scripts\python -m pytest
-.\.venv\Scripts\python -m ruff check .
+.\.venv\Scripts\python -m ruff check src tests
 ```
+
+Public CI runs the product and public-contract suite with:
+
+```powershell
+.\.venv\Scripts\python -m pytest -m "not local_artifact_audit"
+```
+
+The unfiltered `python -m pytest` command additionally verifies the local
+historical release chain. Those explicitly marked audits require ignored
+`docs/private` material and historical evaluation artifacts, so they are kept
+out of public-clone CI without weakening runtime, safety, API, or dashboard
+tests.
+
+The production Python release lint boundary is `src` and `tests`. New V5 audit
+scripts are linted with their stage. Historical one-off scripts still contain
+repository-wide formatting debt, so `ruff check .` is intentionally not
+reported as passing until that separate cleanup is completed.
 
 Dashboard checks:
 
@@ -384,15 +447,13 @@ internet-facing fact-checking service.
 
 The highest-value next steps are:
 
-1. reconcile all paid-operation receipts and trace events into one canonical
-   per-investigation cost ledger;
-2. expand human evaluation beyond the current 20-claim development benchmark,
+1. expand human evaluation beyond the current 20-claim development benchmark,
    including review-negative cases and more domains;
-3. add authenticated, role-based reviewer access before any multi-user
+2. add authenticated, role-based reviewer access before any multi-user
    deployment;
-4. move durable jobs and persistence to PostgreSQL when measured concurrency
+3. move durable jobs and persistence to PostgreSQL when measured concurrency
    exceeds the validated SQLite envelope;
-5. evaluate factual calibration only after a sufficiently large held-out
+4. evaluate factual calibration only after a sufficiently large held-out
    reviewed dataset exists.
 
 ## Repository guide
@@ -408,8 +469,8 @@ src/claim_polygraph_ng/
   reporting/                Human-readable and machine-readable reports
 tests/                      Unit, integration, security, and recovery tests
 benchmarks/                 Reviewed claims and adversarial fixtures
-artifacts/evaluations/      Versioned evaluation and release-audit outputs
-docs/                       Plans, completion reports, and ADRs
+artifacts/evaluations/      Curated final evaluation and release-audit outputs
+docs/                       Public plans, architecture reports, and ADRs
 ```
 
 Start with:
@@ -419,6 +480,7 @@ Start with:
 - [Unified authoritative LangGraph plan](docs/PHASE_9_UNIFIED_AUTHORITATIVE_LANGGRAPH_PLAN.md)
 - [Social-media evidence governance plan](docs/PHASE_10_SOCIAL_MEDIA_EVIDENCE_GOVERNANCE_PLAN.md)
 - [Benchmark annotation policy](benchmarks/README.md)
+- [V5 evaluation and release plan](docs/V5_EVALUATION_AND_RELEASE_PLAN.md)
 
 ## Design decisions
 
@@ -446,4 +508,4 @@ engineering.
 
 ## License
 
-Released under the [MIT License](pyproject.toml).
+Released under the [MIT License](LICENSE).

@@ -1,5 +1,6 @@
 """Hosted SerpAPI adapter for normalized organic search results."""
 
+import asyncio
 import re
 import ssl
 from typing import Any
@@ -68,12 +69,26 @@ class SerpAPISearchProvider:
         self._country = normalized_country
         self._safe_search = safe_search
         self._timeout = httpx.Timeout(timeout_seconds)
+        self._timeout_seconds = timeout_seconds
         self._maximum_attempts = maximum_attempts
         self._transport = transport
         self._ssl_context = ssl_context or truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
     async def search(self, request: SearchRequest) -> tuple[SearchResult, ...]:
         """Return normalized organic candidates in provider rank order."""
+        try:
+            async with asyncio.timeout(
+                self._timeout_seconds * self._maximum_attempts
+            ):
+                return await self._search_with_retries(request)
+        except TimeoutError as error:
+            raise SearchProviderError(
+                "SerpAPI request exceeded the bounded end-to-end deadline"
+            ) from error
+
+    async def _search_with_retries(
+        self, request: SearchRequest
+    ) -> tuple[SearchResult, ...]:
         params = self._parameters(request)
         async with httpx.AsyncClient(
             timeout=self._timeout,

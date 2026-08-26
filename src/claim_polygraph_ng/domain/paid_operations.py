@@ -50,6 +50,24 @@ class PaidUsageDisposition(StrEnum):
     LEGACY_UNCLASSIFIED = "legacy_unclassified"
 
 
+class CostLedgerSource(StrEnum):
+    """Persisted authority from which one investigation ledger entry was rebuilt."""
+
+    PAID_RECEIPT = "paid_receipt"
+    INVESTIGATION_TRACE = "investigation_trace"
+    RESEARCH_CHECKPOINT = "research_checkpoint"
+
+
+class CostBillingBasis(StrEnum):
+    """How a cost figure may safely be interpreted by API and UI consumers."""
+
+    MEASURED = "measured"
+    UNKNOWN_WITH_UPPER_BOUND = "unknown_with_upper_bound"
+    EXTERNAL_PLAN = "external_plan"
+    NOT_METERED = "not_metered"
+    LEGACY_UNKNOWN = "legacy_unknown"
+
+
 class PaidOperationSpec(DomainModel):
     operation_key: str = Field(min_length=16, max_length=300)
     investigation_id: UUID
@@ -145,3 +163,78 @@ class PaidCostLedger(DomainModel):
     unpriced_operation_count: int = Field(default=0, ge=0)
     cost_is_lower_bound: bool = False
     duration_seconds: float = Field(ge=0)
+
+
+class InvestigationCostLedgerEntry(DomainModel):
+    """One deterministic, investigation-scoped operation accounting record."""
+
+    entry_key: str = Field(min_length=8, max_length=400)
+    source: CostLedgerSource
+    kind: PaidOperationKind
+    provider: str = Field(min_length=1, max_length=500)
+    task: str = Field(min_length=1, max_length=300)
+    status: str = Field(min_length=1, max_length=100)
+    attempts: int = Field(default=1, ge=0)
+    input_tokens: int | None = Field(default=None, ge=0)
+    cached_input_tokens: int | None = Field(default=None, ge=0)
+    output_tokens: int | None = Field(default=None, ge=0)
+    measured_cost_usd: float | None = Field(default=None, ge=0)
+    cost_upper_bound_usd: float | None = Field(default=None, ge=0)
+    duration_seconds: float | None = Field(default=None, ge=0)
+    billing_basis: CostBillingBasis
+    occurred_at: datetime | None = None
+    note: str | None = Field(default=None, min_length=3, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_cost_bounds(self) -> InvestigationCostLedgerEntry:
+        if (
+            self.billing_basis is CostBillingBasis.UNKNOWN_WITH_UPPER_BOUND
+            and self.cost_upper_bound_usd is None
+        ):
+            raise ValueError("unknown cost requires a conservative upper bound")
+        if (
+            self.measured_cost_usd is not None
+            and self.cost_upper_bound_usd is not None
+            and self.cost_upper_bound_usd < self.measured_cost_usd
+        ):
+            raise ValueError("cost upper bound cannot be below measured cost")
+        return self
+
+
+class InvestigationCostTelemetryLedger(DomainModel):
+    """Canonical cost/usage view for exactly one persisted investigation."""
+
+    schema_version: str = "investigation-cost-ledger-v1"
+    investigation_id: UUID
+    entries: tuple[InvestigationCostLedgerEntry, ...] = ()
+    attempted_operations: int = Field(default=0, ge=0)
+    completed_operations: int = Field(default=0, ge=0)
+    failed_operations: int = Field(default=0, ge=0)
+    ambiguous_operations: int = Field(default=0, ge=0)
+    model_calls: int = Field(default=0, ge=0)
+    search_calls: int = Field(default=0, ge=0)
+    fetch_calls: int = Field(default=0, ge=0)
+    input_tokens: int = Field(default=0, ge=0)
+    cached_input_tokens: int = Field(default=0, ge=0)
+    output_tokens: int = Field(default=0, ge=0)
+    total_tokens: int = Field(default=0, ge=0)
+    measured_cost_usd: float = Field(default=0, ge=0)
+    conservative_cost_upper_bound_usd: float | None = Field(default=None, ge=0)
+    unpriced_operations: int = Field(default=0, ge=0)
+    external_plan_operations: int = Field(default=0, ge=0)
+    cost_is_lower_bound: bool = False
+    duration_seconds: float = Field(default=0, ge=0)
+    accounting_note: str = Field(min_length=3, max_length=1_000)
+
+    @model_validator(mode="after")
+    def validate_totals(self) -> InvestigationCostTelemetryLedger:
+        if self.total_tokens != self.input_tokens + self.output_tokens:
+            raise ValueError("total tokens must equal input plus output tokens")
+        if (
+            self.conservative_cost_upper_bound_usd is not None
+            and self.conservative_cost_upper_bound_usd < self.measured_cost_usd
+        ):
+            raise ValueError("ledger upper bound cannot be below measured cost")
+        if self.cost_is_lower_bound != bool(self.unpriced_operations):
+            raise ValueError("lower-bound flag must reflect unpriced operations")
+        return self

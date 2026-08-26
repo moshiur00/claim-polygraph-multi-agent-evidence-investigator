@@ -293,6 +293,14 @@ def test_retryable_failure_may_retry_and_completed_search_is_cached(tmp_path) ->
     assert result.text == inputs["claim_text"]
     assert provider.calls == 2
     assert ledger.cost_ledger(investigation_id).completed_operation_count == 1
+    model_receipts = tuple(
+        receipt
+        for receipt in ledger.list_receipts(investigation_id)
+        if receipt.spec.kind is PaidOperationKind.MODEL
+    )
+    assert len(model_receipts) == 1
+    assert model_receipts[0].attempt_number == 2
+    assert model_receipts[0].status is PaidReceiptStatus.COMPLETED
 
     search = CountingSearchProvider()
     search_wrapper = IdempotentSearchProvider(

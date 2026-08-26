@@ -477,10 +477,12 @@
         "full_report_assurance",
         "effective_full_report_assurance",
         "publication_decision",
-        "social_evidence_policy"
+        "social_evidence_policy",
+        "shadow_reconciliation",
+        "controlled_candidate_integration"
       ],
       "compatibility_rule": "Existing fields remain readable and keep their meaning; additions are optional.",
-      "schema_sha256": "cd71eadcd69ae5b83d8023f98e846f5353b5c00e09f6be158a567a06c03966f4"
+      "schema_sha256": "c68c17cf7ebb82b9b9c684fcbeacc9a4172ef968c3ff8e0d4aa35d3beadd7e11"
     },
     {
       "contract_id": "investigation_status_v1",
@@ -603,7 +605,7 @@
     {
       "artifact_id": "investigation_service",
       "path": "src/claim_polygraph_ng/application/investigation_service.py",
-      "sha256": "6171c26f7d13414769f71cf44896ed799a38e0ec0f896fb795867f6bac9af0fb"
+      "sha256": "35ad86dd2265f90e0085f38cbd5015b814c50c20b3be5d767f06466e02e4346e"
     },
     {
       "artifact_id": "orchestrator",
@@ -613,17 +615,17 @@
     {
       "artifact_id": "api",
       "path": "src/claim_polygraph_ng/api.py",
-      "sha256": "cfe7b2c2b579dbbed75f5a8ab088ddd2ecce694ffaa6113e78dcd0eb40f34c66"
+      "sha256": "14adc12cc4f39a3cfe8f4a3ee071b431e25c4f2b8e2cc8fa159cbeadaa079097"
     },
     {
       "artifact_id": "report_renderer",
       "path": "src/claim_polygraph_ng/reporting/reports.py",
-      "sha256": "e7d0f51a565d9c1639d928f9952e3091f8f956c1315143baeb6d280ec85678c3"
+      "sha256": "48af9d8a8a2e5fc577694430868ebb0e60787be6dcf4b5b8925c365ab537cbe8"
     },
     {
       "artifact_id": "dashboard_page",
       "path": "dashboard/app/page.tsx",
-      "sha256": "1cd64bb6f21c4dab90eefa0e37524c27732166bb5633b5e6b40c5f1125bb447c"
+      "sha256": "c7add75603d87ebe18c59cfb9a2c7874487cfcfd195dc88a6afb9cffa4af12a4"
     },
     {
       "artifact_id": "phase9_plan",

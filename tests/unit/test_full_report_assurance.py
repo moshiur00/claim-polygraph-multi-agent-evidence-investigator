@@ -8,6 +8,8 @@ import pytest
 from claim_polygraph_ng.analysis import assure_full_report, reassess_full_report_assurance
 from claim_polygraph_ng.application import InvestigationService
 from claim_polygraph_ng.domain import (
+    CitationAssuranceStatus,
+    CitationIssueCode,
     Evidence,
     EvidenceStance,
     EvidentiaryUse,
@@ -89,6 +91,125 @@ def test_unsupported_critical_sentence_blocks_after_bounded_attempts() -> None:
     assert len(assurance.revisions) <= assurance.maximum_revision_attempts * len(
         assurance.original_assertions
     )
+
+
+def test_failed_support_check_preserves_citation_mapping_for_measurement() -> None:
+    claim_id = uuid4()
+    evidence = _evidence(
+        claim_id,
+        EvidenceStance.SUPPORTS,
+        "The supplied record discusses a related programme.",
+    )
+    verdict = _verdict(
+        claim_id,
+        VerdictLabel.SUPPORTED,
+        evidence.evidence_id,
+        "The submitted claim has a completely different factual basis.",
+    )
+
+    assurance = assure_full_report(
+        claim_id=claim_id,
+        verdict=verdict,
+        evidence=(evidence,),
+        approved_evidence_ids=(evidence.evidence_id,),
+        maximum_revision_attempts=0,
+    )
+
+    critical = next(item for item in assurance.initial_audit.findings if item.critical)
+    assert tuple(item.evidence_id for item in critical.links) == (evidence.evidence_id,)
+    assert critical.status is CitationAssuranceStatus.UNSUPPORTED
+    assert CitationIssueCode.MISSING_CITATION not in critical.issue_codes
+    assert assurance.publication_status is PublicationGateStatus.BLOCKED
+
+
+def test_absence_of_counterevidence_is_replaced_only_by_direct_approved_support() -> None:
+    claim_id = uuid4()
+    evidence = _evidence(
+        claim_id,
+        EvidenceStance.SUPPORTS,
+        "The Moon is Earth's only natural satellite.",
+    )
+    verdict = Verdict(
+        claim_id=claim_id,
+        label=VerdictLabel.SUPPORTED,
+        concise_explanation="The Moon is Earth's only natural satellite.",
+        detailed_reasoning=(
+            "The lack of any qualifying or contradicting evidence solidly supports "
+            "the claim, hence it is fully established."
+        ),
+        decisive_evidence_ids=(evidence.evidence_id,),
+    )
+
+    assurance = assure_full_report(
+        claim_id=claim_id,
+        verdict=verdict,
+        evidence=(evidence,),
+        approved_evidence_ids=(evidence.evidence_id,),
+    )
+
+    unsafe = next(
+        item
+        for item in assurance.original_assertions
+        if "lack of any qualifying" in item.sentence.casefold()
+    )
+    initial = next(
+        item
+        for item in assurance.initial_audit.findings
+        if item.assertion_id == unsafe.assertion_id
+    )
+    final = next(
+        item
+        for item in assurance.final_assertions
+        if item.assertion_id == unsafe.assertion_id
+    )
+
+    assert unsafe.asserted_stance is EvidenceStance.SUPPORTS
+    assert initial.status is CitationAssuranceStatus.UNSUPPORTED
+    assert final.sentence == (
+        "The approved evidence states: The Moon is Earth's only natural satellite."
+    )
+    assert "lack of any" not in final.sentence.casefold()
+    assert assurance.final_audit.full_support_rate == 1
+    assert assurance.publication_status is PublicationGateStatus.READY
+
+
+def test_absence_of_counterevidence_remains_blocked_without_matching_stance() -> None:
+    claim_id = uuid4()
+    qualifying = _evidence(
+        claim_id,
+        EvidenceStance.QUALIFIES,
+        "The term natural satellite depends on the scope used in the classification.",
+    )
+    verdict = Verdict(
+        claim_id=claim_id,
+        label=VerdictLabel.SUPPORTED,
+        concise_explanation="The Moon is Earth's only natural satellite.",
+        detailed_reasoning=(
+            "No counterevidence was found, so the claim is fully established."
+        ),
+        decisive_evidence_ids=(qualifying.evidence_id,),
+    )
+
+    assurance = assure_full_report(
+        claim_id=claim_id,
+        verdict=verdict,
+        evidence=(qualifying,),
+        approved_evidence_ids=(qualifying.evidence_id,),
+    )
+
+    absence_assertion = next(
+        item
+        for item in assurance.final_assertions
+        if "counterevidence" in item.sentence.casefold()
+    )
+    finding = next(
+        item
+        for item in assurance.final_audit.findings
+        if item.assertion_id == absence_assertion.assertion_id
+    )
+    assert absence_assertion.asserted_stance is EvidenceStance.SUPPORTS
+    assert finding.status is not CitationAssuranceStatus.SUPPORTED
+    assert assurance.publication_status is PublicationGateStatus.BLOCKED
 
 
 def test_unbounded_raw_source_passage_cannot_become_a_report_finding() -> None:

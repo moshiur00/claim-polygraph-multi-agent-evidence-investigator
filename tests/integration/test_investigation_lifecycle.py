@@ -219,6 +219,76 @@ def test_partial_audit_can_revise_and_reaudit_concise_explanation(tmp_path) -> N
     assert report.audits[0].support_level is SupportLevel.FULL
 
 
+def test_optional_citation_revision_skips_when_model_budget_is_exhausted(tmp_path) -> None:
+    class PartialAuditProvider(DeterministicModelProvider):
+        def __init__(self) -> None:
+            self.audit_calls = 0
+
+        async def generate(self, *, task, response_model, inputs):
+            if task is not ModelTask.AUDIT_SENTENCE:
+                return await super().generate(
+                    task=task,
+                    response_model=response_model,
+                    inputs=inputs,
+                )
+            self.audit_calls += 1
+            evidence_id = next(iter(inputs["evidence_ids"]))
+            return SentenceAudit(
+                sentence=str(inputs["sentence"]),
+                cited_evidence_ids=(evidence_id,),
+                support_level=SupportLevel.PARTIAL,
+                issue_type=AuditIssue.PARTIAL_SUPPORT,
+                explanation="One clause is broader than the supplied passage.",
+                suggested_revision="The packet contains conflicting evidence.",
+            )
+
+    class CitationBoundaryService(InvestigationService):
+        async def audit_citations(self, investigation, claim, verdict, evidence):
+            self._llm_calls = self._policy.budget.maximum_llm_calls - 1
+            return await super().audit_citations(
+                investigation,
+                claim,
+                verdict,
+                evidence,
+            )
+
+    repository = SQLiteInvestigationRepository(tmp_path / "budget-aware-audit.sqlite3")
+    provider = PartialAuditProvider()
+    service = CitationBoundaryService(
+        repository=repository,
+        model_provider=provider,
+        search_provider=DeterministicSearchProvider(),
+        runtime_policy=RuntimePolicy(
+            budget=ExecutionBudget(maximum_llm_calls=100),
+        ),
+    )
+
+    report = asyncio.run(service.investigate("A factual claim."))
+
+    assert report.investigation.status is InvestigationStatus.COMPLETED
+    assert provider.audit_calls == 1
+    assert report.audits[0].support_level is SupportLevel.PARTIAL
+    assert report.full_report_assurance is not None
+    assert report.readiness is not None
+    # The final full-report assurance is the post-revision citation authority.
+    # A superseded partial sentence audit remains in history but cannot recreate
+    # a citation blocker after the complete final packet passes. Other recorded
+    # safeguards may still keep the overall readiness qualified.
+    assert report.readiness.citation_audit_complete
+    assert report.readiness.state.value == "qualified"
+    assert report.publication_decision is not None
+    assert report.full_report_assurance.publication_status.value == "ready"
+    assert report.publication_decision.status.value == "ready"
+    events = repository.list_events(report.investigation.investigation_id)
+    skipped = [
+        event
+        for event in events
+        if event.details.get("revision_skipped_reason") == "model_budget_exhausted"
+    ]
+    assert len(skipped) == 1
+    assert skipped[0].details["publication_semantics"] == "fail_closed"
+
+
 def test_partial_audit_can_apply_two_bounded_revisions(tmp_path) -> None:
     class TwiceRevisingAuditProvider(DeterministicModelProvider):
         def __init__(self) -> None:

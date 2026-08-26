@@ -8,6 +8,7 @@ from claim_polygraph_ng.providers.base import (
 )
 from claim_polygraph_ng.providers.factcheck import GoogleFactCheckSearchProvider
 from claim_polygraph_ng.providers.idempotent import (
+    IdempotentContentFetcher,
     IdempotentSearchProvider,
     IdempotentStructuredModelProvider,
     canonical_paid_operation_spec,
@@ -39,6 +40,7 @@ __all__ = [
     "DeterministicSearchProvider",
     "FactCheckSearchProvider",
     "GoogleFactCheckSearchProvider",
+    "IdempotentContentFetcher",
     "IdempotentSearchProvider",
     "IdempotentStructuredModelProvider",
     "ModelOutputError",

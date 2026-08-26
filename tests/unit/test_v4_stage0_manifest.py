@@ -12,7 +12,6 @@ from claim_polygraph_ng.evaluation.v4_manifest import (
     verify_v4_manifest,
 )
 
-
 ROOT = Path(__file__).parents[2]
 MANIFEST = (
     ROOT
@@ -21,6 +20,7 @@ MANIFEST = (
 )
 
 
+@pytest.mark.local_artifact_audit
 def test_v4_stage0_manifest_is_valid_and_content_addressed() -> None:
     manifest = V4StageZeroManifest.model_validate_json(
         MANIFEST.read_text(encoding="utf-8")

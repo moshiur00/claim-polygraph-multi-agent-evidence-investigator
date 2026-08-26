@@ -22,6 +22,7 @@ from claim_polygraph_ng.domain.models import (
 from claim_polygraph_ng.domain.provenance import IndependenceAnalysis, InvestigationProvenance
 from claim_polygraph_ng.domain.publication import AuthoritativePublicationDecision
 from claim_polygraph_ng.domain.readiness import JudgmentReadiness
+from claim_polygraph_ng.domain.shadow_reconciliation import ShadowReconciliationObservation
 from claim_polygraph_ng.domain.social import ProviderResultMetadata, SocialUrlCandidate
 from claim_polygraph_ng.domain.verification import ContextVerification, VerificationPacketV2
 
@@ -108,6 +109,8 @@ class ArtifactType(StrEnum):
     REVIEW_ROUTING = "review_routing"
     SOCIAL_EVIDENCE_POLICY = "social_evidence_policy"
     EVIDENCE_DISPOSITION = "evidence_disposition"
+    SHADOW_RECONCILIATION = "shadow_reconciliation"
+    CONTROLLED_CANDIDATE_INTEGRATION = "controlled_candidate_integration"
 
 
 class ModelTask(StrEnum):
@@ -300,6 +303,8 @@ class InvestigationReport(DomainModel):
     effective_full_report_assurance: FullReportCitationAssurance | None = None
     publication_decision: AuthoritativePublicationDecision | None = None
     social_evidence_policy: "SocialEvidencePolicyResult | None" = None
+    shadow_reconciliation: ShadowReconciliationObservation | None = None
+    controlled_candidate_integration: "ControlledCandidateIntegrationRecord | None" = None
 
 
 class ComplexInvestigationReport(DomainModel):
@@ -314,6 +319,9 @@ class ComplexInvestigationReport(DomainModel):
     full_report_assurance: FullReportCitationAssurance | None = None
 
 
+from claim_polygraph_ng.domain.controlled_candidate import (  # noqa: E402
+    ControlledCandidateIntegrationRecord,
+)
 from claim_polygraph_ng.domain.evidence_disposition import EvidenceDispositionRecord  # noqa: E402
 from claim_polygraph_ng.domain.evidence_integrity import EvidenceIntegrityAssessment  # noqa: E402
 from claim_polygraph_ng.domain.models import ClaimCoverage, ClaimDecomposition  # noqa: E402

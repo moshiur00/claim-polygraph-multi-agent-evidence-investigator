@@ -3,19 +3,24 @@
 import asyncio
 import hashlib
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 from claim_polygraph_ng.analysis import (
     assess_evidence_sufficiency,
+    build_research_queries,
     consolidate_evidence,
     route_research_roles,
+    select_claim_focused_passage,
 )
 from claim_polygraph_ng.analysis.social_attribution import (
     is_social_candidate,
     source_from_search_result,
 )
+from claim_polygraph_ng.analysis.stance import deterministic_stance_label
 from claim_polygraph_ng.application.research_executor import (
     ResearchExecutor,
+    ResearchOperationContext,
     ResearchWorker,
     SharedResearchOperations,
 )
@@ -25,6 +30,7 @@ from claim_polygraph_ng.domain import (
     Evidence,
     EvidenceGain,
     EvidenceStance,
+    EvidentiaryUse,
     ExtractionStatus,
     ModelTask,
     ResearchBudget,
@@ -41,7 +47,6 @@ from claim_polygraph_ng.domain import (
     SufficiencyDecision,
     SupportLevel,
     Verdict,
-    VerdictLabel,
 )
 from claim_polygraph_ng.domain.research import (
     MultiAgentInvestigationReport,
@@ -49,7 +54,11 @@ from claim_polygraph_ng.domain.research import (
     MultiAgentWorkflowStage,
 )
 from claim_polygraph_ng.persistence import SQLiteResearchRepository
-from claim_polygraph_ng.providers import StructuredModelProvider
+from claim_polygraph_ng.persistence.paid_operations import SQLitePaidOperationLedger
+from claim_polygraph_ng.providers import (
+    IdempotentStructuredModelProvider,
+    StructuredModelProvider,
+)
 from claim_polygraph_ng.retrieval import extract_document_text
 
 _ROLE_PATH = {
@@ -61,6 +70,85 @@ _ROLE_PATH = {
 }
 
 
+async def _retrieve_assignment_candidates(
+    assignment,
+    operations: SharedResearchOperations,
+    *,
+    context: ResearchOperationContext,
+):
+    """Execute the assignment's complete query budget and deduplicate URLs."""
+    path = _ROLE_PATH[assignment.role]
+    queries = build_research_queries(
+        assignment.claim_text,
+        assignment.role,
+        limit=assignment.query_limit,
+    )
+    query_ids: list[UUID] = []
+    batches = []
+    seen_urls: set[str] = set()
+    for query in queries:
+        query_ids.append(uuid4())
+        results = await operations.search(
+            SearchRequest(
+                claim_id=assignment.component_id,
+                query=query,
+                research_path=path,
+                maximum_results=min(assignment.candidate_limit_per_query, 20),
+            ),
+            context=context,
+        )
+        batches.append(results[: assignment.candidate_limit_per_query])
+    candidates = []
+    # Round-robin prevents the first query from consuming the entire assignment
+    # candidate budget before a challenger or source-specific variant contributes.
+    for rank in range(assignment.candidate_limit_per_query):
+        for batch in batches:
+            if rank >= len(batch):
+                continue
+            result = batch[rank]
+            key = str(result.url).split("#", 1)[0].rstrip("/").casefold()
+            if key in seen_urls:
+                continue
+            seen_urls.add(key)
+            candidates.append(result)
+    return tuple(query_ids), _prefer_source_diversity(
+        candidates,
+        limit=assignment.candidate_limit_per_query,
+    )
+
+
+def _prefer_source_diversity(candidates, *, limit: int):
+    """Prefer distinct hosts without increasing the paid candidate allowance."""
+    if limit <= 0:
+        return ()
+    selected = []
+    deferred = []
+    seen_hosts: set[str] = set()
+    for candidate in candidates:
+        host = (urlsplit(str(candidate.url)).hostname or "").casefold()
+        if host and host not in seen_hosts:
+            selected.append(candidate)
+            seen_hosts.add(host)
+        else:
+            deferred.append(candidate)
+        if len(selected) >= limit:
+            return tuple(selected)
+    selected.extend(deferred[: max(0, limit - len(selected))])
+    return tuple(selected)
+
+
+def _research_operation_context(assignment) -> ResearchOperationContext:
+    identity = str(assignment.assignment_id)
+    return ResearchOperationContext(
+        investigation_id=assignment.investigation_id,
+        node_id=(
+            f"execute_research:{assignment.role.value}:"
+            f"round-{assignment.round_number}:{identity}"
+        ),
+        worker_id=f"research-assignment:{identity}",
+    )
+
+
 class DeterministicResearchWorker:
     """Development worker that turns retrieved fixture text into stored evidence."""
 
@@ -68,16 +156,11 @@ class DeterministicResearchWorker:
         self._repository = repository
 
     async def run(self, assignment, operations: SharedResearchOperations) -> ResearchResult:
-        path = _ROLE_PATH[assignment.role]
-        query = f"{path.value}: {assignment.claim_text}"[:1_000]
-        query_id = uuid4()
-        results = await operations.search(
-            SearchRequest(
-                claim_id=assignment.component_id,
-                query=query,
-                research_path=path,
-                maximum_results=min(assignment.candidate_limit_per_query, 20),
-            )
+        operation_context = _research_operation_context(assignment)
+        query_ids, results = await _retrieve_assignment_candidates(
+            assignment,
+            operations,
+            context=operation_context,
         )
         source_ids: list[UUID] = []
         evidence_ids: list[UUID] = []
@@ -99,18 +182,25 @@ class DeterministicResearchWorker:
                 final_url = str(result.url)
                 retrieved_at = datetime.now(UTC)
             else:
-                document = await operations.fetch(str(result.url))
+                document = await operations.fetch(
+                    str(result.url), context=operation_context
+                )
                 passage = extract_document_text(document)
                 final_url = str(document.final_url)
                 retrieved_at = document.retrieved_at
                 fetch_calls += 1
             if not passage.strip():
                 continue
+            full_passage = passage
+            selection = select_claim_focused_passage(full_passage, assignment.claim_text)
+            passage = selection.text
+            if not passage:
+                continue
             source = source_from_search_result(
                 result,
                 canonical_url=final_url,
                 retrieved_at=retrieved_at,
-                content_hash=hashlib.sha256(passage.encode()).hexdigest(),
+                content_hash=hashlib.sha256(full_passage.encode()).hexdigest(),
                 extraction_status=ExtractionStatus.EXTRACTED,
             )
             stance = (
@@ -121,9 +211,13 @@ class DeterministicResearchWorker:
             evidence = Evidence(
                 claim_id=assignment.component_id,
                 source_id=source.source_id,
-                passage=passage[:20_000],
+                chunk_id=uuid4(),
+                passage=passage,
+                passage_start_char=selection.start_char,
+                passage_end_char=selection.end_char,
                 stance=stance,
                 relevance_score=0.9,
+                evidentiary_use=EvidentiaryUse.QUALIFIED_OBSERVATION,
             )
             self._repository.save_source(source)
             self._repository.save_evidence(evidence)
@@ -133,10 +227,10 @@ class DeterministicResearchWorker:
             assignment_id=assignment.assignment_id,
             role=assignment.role,
             component_id=assignment.component_id,
-            query_ids=(query_id,),
+            query_ids=query_ids,
             source_ids=tuple(source_ids),
             evidence_ids=tuple(evidence_ids),
-            search_call_count=1,
+            search_call_count=len(query_ids),
             fetch_call_count=fetch_calls,
             model_call_count=0,
             estimated_cost_usd=0.0,
@@ -151,23 +245,26 @@ class StructuredResearchWorker(DeterministicResearchWorker):
         self,
         repository: SQLiteResearchRepository,
         model_provider: StructuredModelProvider,
+        *,
+        paid_operation_ledger: SQLitePaidOperationLedger | None = None,
+        receipt_guard_model: bool = False,
     ) -> None:
         super().__init__(repository)
         self._model_provider = model_provider
         self._repository = repository
         self._model_lock = asyncio.Lock()
+        self._paid_operation_ledger = paid_operation_ledger
+        self._receipt_guard_model = receipt_guard_model
+        if receipt_guard_model and paid_operation_ledger is None:
+            raise ValueError("receipt-guarded research models require a ledger")
 
     async def run(self, assignment, operations: SharedResearchOperations) -> ResearchResult:
+        operation_context = _research_operation_context(assignment)
         path = _ROLE_PATH[assignment.role]
-        query = f"{path.value}: {assignment.claim_text}"[:1_000]
-        query_id = uuid4()
-        results = await operations.search(
-            SearchRequest(
-                claim_id=assignment.component_id,
-                query=query,
-                research_path=path,
-                maximum_results=min(assignment.candidate_limit_per_query, 20),
-            )
+        query_ids, results = await _retrieve_assignment_candidates(
+            assignment,
+            operations,
+            context=operation_context,
         )
         source_ids: list[UUID] = []
         evidence_ids: list[UUID] = []
@@ -191,24 +288,40 @@ class StructuredResearchWorker(DeterministicResearchWorker):
                 final_url = str(result.url)
                 retrieved_at = datetime.now(UTC)
             else:
-                document = await operations.fetch(str(result.url))
+                document = await operations.fetch(
+                    str(result.url), context=operation_context
+                )
                 passage = extract_document_text(document)
                 final_url = str(document.final_url)
                 retrieved_at = document.retrieved_at
                 fetch_calls += 1
-            passage = passage.strip()[:20_000]
+            full_passage = passage.strip()
+            if not full_passage:
+                continue
+            selection = select_claim_focused_passage(full_passage, assignment.claim_text)
+            passage = selection.text
             if not passage:
                 continue
             source = source_from_search_result(
                 result,
                 canonical_url=final_url,
                 retrieved_at=retrieved_at,
-                content_hash=hashlib.sha256(passage.encode()).hexdigest(),
+                content_hash=hashlib.sha256(full_passage.encode()).hexdigest(),
                 extraction_status=ExtractionStatus.EXTRACTED,
             )
             chunk_id = uuid4()
             async with self._model_lock:
-                evidence = await self._model_provider.generate(
+                model_provider = self._model_provider
+                if self._receipt_guard_model:
+                    assert self._paid_operation_ledger is not None
+                    model_provider = IdempotentStructuredModelProvider(
+                        provider=self._model_provider,
+                        ledger=self._paid_operation_ledger,
+                        investigation_id=assignment.investigation_id,
+                        node_id=operation_context.node_id,
+                        worker_id=operation_context.worker_id,
+                    )
+                evidence = await model_provider.generate(
                     task=ModelTask.CLASSIFY_EVIDENCE,
                     response_model=Evidence,
                     inputs={
@@ -220,14 +333,29 @@ class StructuredResearchWorker(DeterministicResearchWorker):
                         "source_id": str(source.source_id),
                         "chunk_id": str(chunk_id),
                         "passage": passage,
-                        "passage_start_char": 0,
-                        "passage_end_char": len(passage),
+                        "passage_start_char": selection.start_char,
+                        "passage_end_char": selection.end_char,
                         "retrieval_score": 1.0,
                         "research_path": path.value,
+                        "research_role": assignment.role.value,
+                        "stance_policy": {
+                            "supports": "The passage establishes every material clause.",
+                            "contradicts": "The passage directly conflicts with a material clause.",
+                            "qualifies": (
+                                "The passage supports only a narrower or conditional form."
+                            ),
+                            "context": (
+                                "The passage is relevant background but does not adjudicate "
+                                "the claim."
+                            ),
+                            "irrelevant": (
+                                "The passage does not materially help evaluate the claim."
+                            ),
+                        },
                     },
                 )
                 model_calls += 1
-                take_usage = getattr(self._model_provider, "take_last_usage", None)
+                take_usage = getattr(model_provider, "take_last_usage", None)
                 if callable(take_usage):
                     usage = take_usage()
                     if usage is not None and usage.estimated_cost_usd is not None:
@@ -240,10 +368,10 @@ class StructuredResearchWorker(DeterministicResearchWorker):
             assignment_id=assignment.assignment_id,
             role=assignment.role,
             component_id=assignment.component_id,
-            query_ids=(query_id,),
+            query_ids=query_ids,
             source_ids=tuple(source_ids),
             evidence_ids=tuple(evidence_ids),
-            search_call_count=1,
+            search_call_count=len(query_ids),
             fetch_call_count=fetch_calls,
             model_call_count=model_calls,
             estimated_cost_usd=round(estimated_cost, 9),
@@ -439,20 +567,7 @@ def _build_grounded_verdict(
     assessment,
 ) -> tuple[Verdict, SentenceAudit]:
     usable = tuple(item for item in evidence if item.stance is not EvidenceStance.IRRELEVANT)
-    stances = {item.stance for item in usable}
-    if not usable:
-        label = VerdictLabel.UNVERIFIABLE
-    elif EvidenceStance.CONTRADICTS in stances and EvidenceStance.SUPPORTS not in stances:
-        label = VerdictLabel.CONTRADICTED
-    elif EvidenceStance.SUPPORTS in stances and stances <= {
-        EvidenceStance.SUPPORTS,
-        EvidenceStance.CONTEXT,
-    }:
-        label = VerdictLabel.SUPPORTED
-    elif EvidenceStance.QUALIFIES in stances and EvidenceStance.SUPPORTS not in stances:
-        label = VerdictLabel.MISLEADING
-    else:
-        label = VerdictLabel.MIXED
+    label = deterministic_stance_label(usable)
     cited = tuple(item.evidence_id for item in usable)
     explanation = f"The approved evidence packet yields a {label.value} assessment for the claim."
     verdict = Verdict(
@@ -475,7 +590,13 @@ def _build_grounded_verdict(
         audit = SentenceAudit(
             sentence=explanation,
             cited_evidence_ids=cited,
-            support_level=SupportLevel.FULL,
+            support_level=SupportLevel.PARTIAL,
+            issue_type=AuditIssue.PARTIAL_SUPPORT,
+            explanation=(
+                "The evidence identifiers and typed stances ground the bounded verdict, "
+                "but the generic summary wording is an inference rather than an exact "
+                "passage statement. Full-report citation assurance must audit it."
+            ),
         )
     else:
         audit = SentenceAudit(

@@ -14,6 +14,8 @@ from claim_polygraph_ng.domain import (
     ClaimType,
     InvestigationPlan,
     ModelTask,
+    Verdict,
+    VerdictLabel,
 )
 from claim_polygraph_ng.evaluation import SemanticPassageJudgment
 from claim_polygraph_ng.providers import (
@@ -222,6 +224,99 @@ def test_openai_normalizes_year_only_reference_date_to_calendar_year_end() -> No
     )
 
     assert result.reference_date == date(2023, 12, 31)
+
+
+def test_openai_defers_relative_reference_date_to_authoritative_runtime() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        del request
+        content = {
+            "text": "The office is open today.",
+            "claim_type": "temporal",
+            "entities": ["office"],
+            "quantities": [],
+            "reference_date": "today",
+            "geography": None,
+            "ambiguities": [],
+            "checkworthiness": 0.8,
+        }
+        return httpx.Response(
+            200,
+            json={
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "message",
+                        "content": [{"type": "output_text", "text": json.dumps(content)}],
+                    }
+                ],
+            },
+        )
+
+    provider = OpenAIStructuredModelProvider(
+        api_key="test-secret",
+        model="gpt-test",
+        transport=httpx.MockTransport(handler),
+    )
+    result = asyncio.run(
+        provider.generate(
+            task=ModelTask.NORMALIZE_CLAIM,
+            response_model=AtomicClaim,
+            inputs={"claim_text": "The office is open today."},
+        )
+    )
+
+    assert result.reference_date is None
+
+
+def test_openai_fails_closed_when_definitive_verdict_has_no_evidence_ids() -> None:
+    claim_id = uuid4()
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        del request
+        content = {
+            "label": "supported",
+            "confidence": 0.8,
+            "concise_explanation": "The claim appears supported by the supplied packet.",
+            "detailed_reasoning": (
+                "The response omitted the application-owned evidence identifiers."
+            ),
+            "decisive_evidence_ids": [],
+            "contradictory_evidence_ids": [],
+            "unresolved_questions": [],
+            "conditions_that_could_change_verdict": [],
+            "human_review_required": False,
+            "review_reason": None,
+        }
+        return httpx.Response(
+            200,
+            json={
+                "status": "completed",
+                "output": [
+                    {
+                        "type": "message",
+                        "content": [{"type": "output_text", "text": json.dumps(content)}],
+                    }
+                ],
+            },
+        )
+
+    provider = OpenAIStructuredModelProvider(
+        api_key="test-secret",
+        model="gpt-test",
+        transport=httpx.MockTransport(handler),
+    )
+    result = asyncio.run(
+        provider.generate(
+            task=ModelTask.JUDGE_EVIDENCE,
+            response_model=Verdict,
+            inputs={"claim_id": str(claim_id)},
+        )
+    )
+
+    assert result.label is VerdictLabel.UNVERIFIABLE
+    assert result.confidence is None
+    assert result.human_review_required is True
+    assert "without a stored evidence identifier" in (result.review_reason or "")
 
 
 def test_openai_routes_focused_and_reasoning_tasks_with_compatible_parameters() -> None:

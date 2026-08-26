@@ -19,13 +19,17 @@ from claim_polygraph_ng.domain import (
 )
 
 ALLOWED = {
-    PropositionResolution.SUPPORTED: {VerdictLabel.SUPPORTED},
+    PropositionResolution.SUPPORTED: {
+        VerdictLabel.SUPPORTED,
+        VerdictLabel.MOSTLY_SUPPORTED,
+    },
     PropositionResolution.CONTRADICTED: {
         VerdictLabel.CONTRADICTED,
         VerdictLabel.OUTDATED,
         VerdictLabel.MISLEADING,
     },
     PropositionResolution.QUALIFIED: {
+        VerdictLabel.MOSTLY_SUPPORTED,
         VerdictLabel.MIXED,
         VerdictLabel.MISLEADING,
     },

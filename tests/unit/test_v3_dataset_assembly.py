@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from claim_polygraph_ng.evaluation.v3_dataset_assembly import (
     assemble_public_html_collection_gate,
     assemble_repository_inventory,
@@ -98,6 +100,7 @@ def test_public_html_collection_closes_size_family_and_split_gates() -> None:
     assert all(len(splits) == 1 for splits in family_splits.values())
 
 
+@pytest.mark.local_artifact_audit
 def test_persisted_public_html_gate_matches_computed_gate() -> None:
     root = Path(__file__).parents[2]
     computed = assemble_public_html_collection_gate(

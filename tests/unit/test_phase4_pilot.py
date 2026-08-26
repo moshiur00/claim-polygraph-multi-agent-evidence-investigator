@@ -1,6 +1,8 @@
 import asyncio
 from pathlib import Path
 
+import pytest
+
 from claim_polygraph_ng.evaluation import (
     build_phase4_pilot_preflight,
     load_benchmark,
@@ -9,6 +11,7 @@ from claim_polygraph_ng.evaluation import (
 )
 
 
+@pytest.mark.local_artifact_audit
 def test_locked_pilot_preflight_extracts_matched_control_and_ceilings() -> None:
     root = Path(__file__).parents[2]
     manifest = load_phase4_manifest(

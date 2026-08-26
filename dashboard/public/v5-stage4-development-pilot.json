@@ -1,0 +1,2126 @@
+{
+  "workbook_id": "v5-stage4-development-pilot-workbook-v1",
+  "schema_version": 1,
+  "stage": "V5.4",
+  "status": "awaiting_human_annotation",
+  "collection_policy": "accessible_public_html_bounded_excerpt_no_pdf_download",
+  "cases": [
+    {
+      "case_id": "V5-DEV-001",
+      "split": "development",
+      "topic_domain": "astronomy",
+      "claim_text": "Earth's Moon is Earth's only natural satellite.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:nasa_moon",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-001:E1",
+          "title": "Moon Facts",
+          "publisher": "NASA",
+          "url": "https://science.nasa.gov/moon/facts/",
+          "origin_family_id": "official:nasa_moon",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Moon is Earth's only natural satellite. The Moon is an average of 238,855 miles (384,400 kilometers) away.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 110,
+            "quoted_text": "The Moon is Earth's only natural satellite. The Moon is an average of 238,855 miles (384,400 kilometers) away."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 47,
+          "quoted_text": "Earth's Moon is Earth's only natural satellite."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-001:E1"
+        ],
+        "proposed_material_assertions": [
+          "Earth's Moon is Earth's only natural satellite."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "absolute_quantified"
+        ],
+        "rationale": "The bounded official passage states the same proposition.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-002",
+      "split": "development",
+      "topic_domain": "astronomy",
+      "claim_text": "The average Earth-Moon distance is only 100,000 kilometres.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:nasa_moon",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-002:E1",
+          "title": "Moon Facts",
+          "publisher": "NASA",
+          "url": "https://science.nasa.gov/moon/facts/",
+          "origin_family_id": "official:nasa_moon",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Moon is Earth's only natural satellite. The Moon is an average of 238,855 miles (384,400 kilometers) away.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 110,
+            "quoted_text": "The Moon is Earth's only natural satellite. The Moon is an average of 238,855 miles (384,400 kilometers) away."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 59,
+          "quoted_text": "The average Earth-Moon distance is only 100,000 kilometres."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-002:E1"
+        ],
+        "proposed_material_assertions": [
+          "The average Earth-Moon distance is only 100,000 kilometres."
+        ],
+        "suggested_verdict": "contradicted",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The cited average is 384,400 kilometres, not 100,000.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-003",
+      "split": "development",
+      "topic_domain": "public_health",
+      "claim_text": "Antibiotics do not work against viruses.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:cdc_antibiotics",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-003:E1",
+          "title": "Antibiotic Use and Antimicrobial Resistance Facts",
+          "publisher": "CDC",
+          "url": "https://www.cdc.gov/antibiotic-use/about/",
+          "origin_family_id": "official:cdc_antibiotics",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Antibiotics DO NOT work on viruses. Taking antibiotics when you do not need them will not help you, and their side effects can still cause harm.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 144,
+            "quoted_text": "Antibiotics DO NOT work on viruses. Taking antibiotics when you do not need them will not help you, and their side effects can still cause harm."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 40,
+          "quoted_text": "Antibiotics do not work against viruses."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-003:E1"
+        ],
+        "proposed_material_assertions": [
+          "Antibiotics do not work against viruses."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "absolute_quantified"
+        ],
+        "rationale": "The CDC passage expressly states this limitation.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-004",
+      "split": "development",
+      "topic_domain": "public_health",
+      "claim_text": "Taking an antibiotic you do not need cannot cause harm.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:cdc_antibiotics",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-004:E1",
+          "title": "Antibiotic Use and Antimicrobial Resistance Facts",
+          "publisher": "CDC",
+          "url": "https://www.cdc.gov/antibiotic-use/about/",
+          "origin_family_id": "official:cdc_antibiotics",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Antibiotics DO NOT work on viruses. Taking antibiotics when you do not need them will not help you, and their side effects can still cause harm.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 144,
+            "quoted_text": "Antibiotics DO NOT work on viruses. Taking antibiotics when you do not need them will not help you, and their side effects can still cause harm."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 55,
+          "quoted_text": "Taking an antibiotic you do not need cannot cause harm."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-004:E1"
+        ],
+        "proposed_material_assertions": [
+          "Taking an antibiotic you do not need cannot cause harm."
+        ],
+        "suggested_verdict": "contradicted",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "absolute_quantified",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The CDC passage expressly warns that side effects can still cause harm.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-005",
+      "split": "development",
+      "topic_domain": "climate_science",
+      "claim_text": "Weather describes shorter-term atmospheric conditions, while climate describes longer-term averages.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:noaa_weather_climate",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-005:E1",
+          "title": "Weather vs. Climate",
+          "publisher": "NOAA",
+          "url": "https://www.ncei.noaa.gov/index.php/news/weather-vs-climate",
+          "origin_family_id": "official:noaa_weather_climate",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Weather reflects short-term conditions of the atmosphere while climate is the average daily weather for an extended period of time at a certain location.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 153,
+            "quoted_text": "Weather reflects short-term conditions of the atmosphere while climate is the average daily weather for an extended period of time at a certain location."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 100,
+          "quoted_text": "Weather describes shorter-term atmospheric conditions, while climate describes longer-term averages."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-005:E1"
+        ],
+        "proposed_material_assertions": [
+          "Weather describes shorter-term atmospheric conditions, while climate describes longer-term averages."
+        ],
+        "suggested_verdict": "mostly_supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "compound_comparative"
+        ],
+        "rationale": "The distinction matches the source, although the claim paraphrases its wording.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-006",
+      "split": "development",
+      "topic_domain": "climate_science",
+      "claim_text": "A pleasant day today proves the local climate will remain pleasant in the future.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:noaa_weather_climate",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-006:E1",
+          "title": "Weather vs. Climate",
+          "publisher": "NOAA",
+          "url": "https://www.ncei.noaa.gov/index.php/news/weather-vs-climate",
+          "origin_family_id": "official:noaa_weather_climate",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Weather reflects short-term conditions of the atmosphere while climate is the average daily weather for an extended period of time at a certain location.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 153,
+            "quoted_text": "Weather reflects short-term conditions of the atmosphere while climate is the average daily weather for an extended period of time at a certain location."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 81,
+          "quoted_text": "A pleasant day today proves the local climate will remain pleasant in the future."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-006:E1"
+        ],
+        "proposed_material_assertions": [
+          "A pleasant day today proves the local climate will remain pleasant in the future."
+        ],
+        "suggested_verdict": "unverifiable",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "temporal_status",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The evidence defines weather and climate but cannot verify this vague prediction.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-007",
+      "split": "development",
+      "topic_domain": "economics",
+      "claim_text": "The ECB aims for 2% inflation over the medium term.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:ecb_price_stability",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-007:E1",
+          "title": "The ECB's price stability objective",
+          "publisher": "European Central Bank",
+          "url": "https://www.ecb.europa.eu/mopo/strategy/strategy-review/html/price-stability-objective.en.html",
+          "origin_family_id": "official:ecb_price_stability",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Governing Council considers that price stability is best maintained by aiming for a 2% inflation target over the medium term. This target is symmetric.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 155,
+            "quoted_text": "The Governing Council considers that price stability is best maintained by aiming for a 2% inflation target over the medium term. This target is symmetric."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 51,
+          "quoted_text": "The ECB aims for 2% inflation over the medium term."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-007:E1"
+        ],
+        "proposed_material_assertions": [
+          "The ECB aims for 2% inflation over the medium term."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "The target, value, and time horizon are explicit.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-008",
+      "split": "development",
+      "topic_domain": "economics",
+      "claim_text": "The ECB selected 2% because it is every European's favourite number.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:ecb_price_stability",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-008:E1",
+          "title": "The ECB's price stability objective",
+          "publisher": "European Central Bank",
+          "url": "https://www.ecb.europa.eu/mopo/strategy/strategy-review/html/price-stability-objective.en.html",
+          "origin_family_id": "official:ecb_price_stability",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Governing Council considers that price stability is best maintained by aiming for a 2% inflation target over the medium term. This target is symmetric.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 155,
+            "quoted_text": "The Governing Council considers that price stability is best maintained by aiming for a 2% inflation target over the medium term. This target is symmetric."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 68,
+          "quoted_text": "The ECB selected 2% because it is every European's favourite number."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-008:E1"
+        ],
+        "proposed_material_assertions": [
+          "The ECB selected 2% because it is every European's favourite number."
+        ],
+        "suggested_verdict": "unsupported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "absolute_quantified",
+          "compound_comparative"
+        ],
+        "rationale": "The source states the policy but supplies no evidence for this invented rationale.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-009",
+      "split": "development",
+      "topic_domain": "technology_law",
+      "claim_text": "The European AI Act entered into force on 1 August 2024.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:eu_ai_act",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-009:E1",
+          "title": "AI Act enters into force",
+          "publisher": "European Commission",
+          "url": "https://commission.europa.eu/news-and-media/news/ai-act-enters-force-2024-08-01_en",
+          "origin_family_id": "official:eu_ai_act",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "On 1 August 2024, the European Artificial Intelligence Act enters into force. The governance rules and the General Purpose AI obligations become applicable 12 months after entry into force.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 189,
+            "quoted_text": "On 1 August 2024, the European Artificial Intelligence Act enters into force. The governance rules and the General Purpose AI obligations become applicable 12 months after entry into force."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 56,
+          "quoted_text": "The European AI Act entered into force on 1 August 2024."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-009:E1"
+        ],
+        "proposed_material_assertions": [
+          "The European AI Act entered into force on 1 August 2024."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "temporal_status"
+        ],
+        "rationale": "The date and legal status match the official announcement.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-010",
+      "split": "development",
+      "topic_domain": "technology_law",
+      "claim_text": "Every provision of the EU AI Act applied immediately on 1 August 2024.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:eu_ai_act",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-010:E1",
+          "title": "AI Act enters into force",
+          "publisher": "European Commission",
+          "url": "https://commission.europa.eu/news-and-media/news/ai-act-enters-force-2024-08-01_en",
+          "origin_family_id": "official:eu_ai_act",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "On 1 August 2024, the European Artificial Intelligence Act enters into force. The governance rules and the General Purpose AI obligations become applicable 12 months after entry into force.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 189,
+            "quoted_text": "On 1 August 2024, the European Artificial Intelligence Act enters into force. The governance rules and the General Purpose AI obligations become applicable 12 months after entry into force."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 70,
+          "quoted_text": "Every provision of the EU AI Act applied immediately on 1 August 2024."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-010:E1"
+        ],
+        "proposed_material_assertions": [
+          "Every provision of the EU AI Act applied immediately on 1 August 2024."
+        ],
+        "suggested_verdict": "outdated",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "temporal_status",
+          "absolute_quantified"
+        ],
+        "rationale": "The announcement records later application for some provisions.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-011",
+      "split": "development",
+      "topic_domain": "computing_history",
+      "claim_text": "Tim Berners-Lee invented the World Wide Web at CERN in 1989.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:cern_web_history",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-011:E1",
+          "title": "The birth of the Web",
+          "publisher": "CERN",
+          "url": "https://home.cern/science/computing/the-birth-of-the-web/",
+          "origin_family_id": "official:cern_web_history",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Tim Berners-Lee invented the World Wide Web in 1989 while working at CERN. On 30 April 1993, CERN put the World Wide Web software in the public domain.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 151,
+            "quoted_text": "Tim Berners-Lee invented the World Wide Web in 1989 while working at CERN. On 30 April 1993, CERN put the World Wide Web software in the public domain."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 60,
+          "quoted_text": "Tim Berners-Lee invented the World Wide Web at CERN in 1989."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-011:E1"
+        ],
+        "proposed_material_assertions": [
+          "Tim Berners-Lee invented the World Wide Web at CERN in 1989."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "temporal_status"
+        ],
+        "rationale": "The official history supplies the person, place, event, and year.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-012",
+      "split": "development",
+      "topic_domain": "computing_history",
+      "claim_text": "Putting the Web software in the public domain made every website free of copyright.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:cern_web_history",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-012:E1",
+          "title": "The birth of the Web",
+          "publisher": "CERN",
+          "url": "https://home.cern/science/computing/the-birth-of-the-web/",
+          "origin_family_id": "official:cern_web_history",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Tim Berners-Lee invented the World Wide Web in 1989 while working at CERN. On 30 April 1993, CERN put the World Wide Web software in the public domain.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 151,
+            "quoted_text": "Tim Berners-Lee invented the World Wide Web in 1989 while working at CERN. On 30 April 1993, CERN put the World Wide Web software in the public domain."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 83,
+          "quoted_text": "Putting the Web software in the public domain made every website free of copyright."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-012:E1"
+        ],
+        "proposed_material_assertions": [
+          "Putting the Web software in the public domain made every website free of copyright."
+        ],
+        "suggested_verdict": "unsupported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "absolute_quantified",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The source records CERN's software decision but not this universal copyright conclusion.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-013",
+      "split": "development",
+      "topic_domain": "metrology",
+      "claim_text": "The International System of Units has seven base units.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:nist_si_units",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-013:E1",
+          "title": "SI Units",
+          "publisher": "NIST",
+          "url": "https://www.nist.gov/pml/owm/metric-si/si-units",
+          "origin_family_id": "official:nist_si_units",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The SI is made up of 7 base units that define the 22 derived units with special names and symbols.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 98,
+            "quoted_text": "The SI is made up of 7 base units that define the 22 derived units with special names and symbols."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 55,
+          "quoted_text": "The International System of Units has seven base units."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-013:E1"
+        ],
+        "proposed_material_assertions": [
+          "The International System of Units has seven base units."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical"
+        ],
+        "rationale": "The NIST passage gives the exact base-unit count.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-014",
+      "split": "development",
+      "topic_domain": "metrology",
+      "claim_text": "SI has seven base units and only seven derived units with special names.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:nist_si_units",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-014:E1",
+          "title": "SI Units",
+          "publisher": "NIST",
+          "url": "https://www.nist.gov/pml/owm/metric-si/si-units",
+          "origin_family_id": "official:nist_si_units",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The SI is made up of 7 base units that define the 22 derived units with special names and symbols.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 98,
+            "quoted_text": "The SI is made up of 7 base units that define the 22 derived units with special names and symbols."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 72,
+          "quoted_text": "SI has seven base units and only seven derived units with special names."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-014:E1"
+        ],
+        "proposed_material_assertions": [
+          "SI has seven base units and only seven derived units with special names."
+        ],
+        "suggested_verdict": "mixed",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "compound_comparative"
+        ],
+        "rationale": "The first count is correct but the source gives 22, not seven, derived units.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-015",
+      "split": "development",
+      "topic_domain": "geoscience",
+      "claim_text": "An earthquake has one magnitude, but its shaking intensity can vary by location.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:usgs_earthquakes",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-015:E1",
+          "title": "Earthquake Magnitude, Energy Release, and Shaking Intensity",
+          "publisher": "USGS",
+          "url": "https://www.usgs.gov/programs/earthquake-hazards/earthquake-magnitude-energy-release-and-shaking-intensity",
+          "origin_family_id": "official:usgs_earthquakes",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "An earthquake has a single magnitude value. The shaking that it causes has many values that vary from place to place. Each whole number increase in magnitude represents about 32 times more energy release.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 204,
+            "quoted_text": "An earthquake has a single magnitude value. The shaking that it causes has many values that vary from place to place. Each whole number increase in magnitude represents about 32 times more energy release."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 80,
+          "quoted_text": "An earthquake has one magnitude, but its shaking intensity can vary by location."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-015:E1"
+        ],
+        "proposed_material_assertions": [
+          "An earthquake has one magnitude, but its shaking intensity can vary by location."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "compound_comparative"
+        ],
+        "rationale": "The USGS passage directly distinguishes magnitude from location-specific intensity.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-016",
+      "split": "development",
+      "topic_domain": "geoscience",
+      "claim_text": "A one-unit increase in earthquake magnitude represents about 32 times more released energy.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:usgs_earthquakes",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-016:E1",
+          "title": "Earthquake Magnitude, Energy Release, and Shaking Intensity",
+          "publisher": "USGS",
+          "url": "https://www.usgs.gov/programs/earthquake-hazards/earthquake-magnitude-energy-release-and-shaking-intensity",
+          "origin_family_id": "official:usgs_earthquakes",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "An earthquake has a single magnitude value. The shaking that it causes has many values that vary from place to place. Each whole number increase in magnitude represents about 32 times more energy release.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 204,
+            "quoted_text": "An earthquake has a single magnitude value. The shaking that it causes has many values that vary from place to place. Each whole number increase in magnitude represents about 32 times more energy release."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 91,
+          "quoted_text": "A one-unit increase in earthquake magnitude represents about 32 times more released energy."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-016:E1"
+        ],
+        "proposed_material_assertions": [
+          "A one-unit increase in earthquake magnitude represents about 32 times more released energy."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "compound_comparative"
+        ],
+        "rationale": "The numerical relationship is explicitly stated.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-017",
+      "split": "development",
+      "topic_domain": "zoology",
+      "claim_text": "Bats are the only mammals capable of true flight.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "museum:smithsonian_bats",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-017:E1",
+          "title": "Bat Facts",
+          "publisher": "Smithsonian Institution",
+          "url": "https://www.si.edu/spotlight/bats/batfacts",
+          "origin_family_id": "museum:smithsonian_bats",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Bats are mammals belonging to the order Chiroptera. Bats are the only mammals capable of true flight.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 101,
+            "quoted_text": "Bats are mammals belonging to the order Chiroptera. Bats are the only mammals capable of true flight."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 49,
+          "quoted_text": "Bats are the only mammals capable of true flight."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-017:E1"
+        ],
+        "proposed_material_assertions": [
+          "Bats are the only mammals capable of true flight."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "absolute_quantified"
+        ],
+        "rationale": "The Smithsonian passage states this categorical distinction.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-018",
+      "split": "development",
+      "topic_domain": "zoology",
+      "claim_text": "Bats are birds rather than mammals.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "museum:smithsonian_bats",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-018:E1",
+          "title": "Bat Facts",
+          "publisher": "Smithsonian Institution",
+          "url": "https://www.si.edu/spotlight/bats/batfacts",
+          "origin_family_id": "museum:smithsonian_bats",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Bats are mammals belonging to the order Chiroptera. Bats are the only mammals capable of true flight.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 101,
+            "quoted_text": "Bats are mammals belonging to the order Chiroptera. Bats are the only mammals capable of true flight."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 35,
+          "quoted_text": "Bats are birds rather than mammals."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-018:E1"
+        ],
+        "proposed_material_assertions": [
+          "Bats are birds rather than mammals."
+        ],
+        "suggested_verdict": "contradicted",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "compound_comparative",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The source classifies bats as mammals.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-019",
+      "split": "development",
+      "topic_domain": "energy",
+      "claim_text": "Natural gas supplied roughly two-fifths of U.S. utility-scale electricity generation in 2024.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:eia_us_energy_2024",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-019:E1",
+          "title": "U.S. energy facts explained",
+          "publisher": "U.S. Energy Information Administration",
+          "url": "https://www.eia.gov/energyexplained/us-energy-facts/data-and-statistics.php",
+          "origin_family_id": "official:eia_us_energy_2024",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "In 2024, natural gas accounted for 43% of utility-scale electricity generation and renewable energy accounted for 23%. Renewables were 9% of total U.S. energy production.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 170,
+            "quoted_text": "In 2024, natural gas accounted for 43% of utility-scale electricity generation and renewable energy accounted for 23%. Renewables were 9% of total U.S. energy production."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 93,
+          "quoted_text": "Natural gas supplied roughly two-fifths of U.S. utility-scale electricity generation in 2024."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-019:E1"
+        ],
+        "proposed_material_assertions": [
+          "Natural gas supplied roughly two-fifths of U.S. utility-scale electricity generation in 2024."
+        ],
+        "suggested_verdict": "mostly_supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "The official value is 43%, which supports the bounded approximation.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-020",
+      "split": "development",
+      "topic_domain": "energy",
+      "claim_text": "Renewables generated only 9% of U.S. electricity in 2024.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:eia_us_energy_2024",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-020:E1",
+          "title": "U.S. energy facts explained",
+          "publisher": "U.S. Energy Information Administration",
+          "url": "https://www.eia.gov/energyexplained/us-energy-facts/data-and-statistics.php",
+          "origin_family_id": "official:eia_us_energy_2024",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "In 2024, natural gas accounted for 43% of utility-scale electricity generation and renewable energy accounted for 23%. Renewables were 9% of total U.S. energy production.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 170,
+            "quoted_text": "In 2024, natural gas accounted for 43% of utility-scale electricity generation and renewable energy accounted for 23%. Renewables were 9% of total U.S. energy production."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 57,
+          "quoted_text": "Renewables generated only 9% of U.S. electricity in 2024."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-020:E1"
+        ],
+        "proposed_material_assertions": [
+          "Renewables generated only 9% of U.S. electricity in 2024."
+        ],
+        "suggested_verdict": "misleading",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "Nine percent refers to total energy production; electricity generation was 23%.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-021",
+      "split": "development",
+      "topic_domain": "food_safety",
+      "claim_text": "The food-safety danger zone runs from 40 F to 140 F.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:usda_food_safety",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-021:E1",
+          "title": "Danger Zone",
+          "publisher": "USDA",
+          "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/danger-zone-40f-140f",
+          "origin_family_id": "official:usda_food_safety",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Bacteria grow most rapidly in the range of temperatures between 40 F and 140 F. Never leave food out of refrigeration over 2 hours, or over 1 hour above 90 F.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 158,
+            "quoted_text": "Bacteria grow most rapidly in the range of temperatures between 40 F and 140 F. Never leave food out of refrigeration over 2 hours, or over 1 hour above 90 F."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 52,
+          "quoted_text": "The food-safety danger zone runs from 40 F to 140 F."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-021:E1"
+        ],
+        "proposed_material_assertions": [
+          "The food-safety danger zone runs from 40 F to 140 F."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "compound_comparative"
+        ],
+        "rationale": "The range is directly stated in the USDA passage.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-022",
+      "split": "development",
+      "topic_domain": "food_safety",
+      "claim_text": "Perishable food should not be left unrefrigerated for more than two hours.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:usda_food_safety",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-022:E1",
+          "title": "Danger Zone",
+          "publisher": "USDA",
+          "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/danger-zone-40f-140f",
+          "origin_family_id": "official:usda_food_safety",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Bacteria grow most rapidly in the range of temperatures between 40 F and 140 F. Never leave food out of refrigeration over 2 hours, or over 1 hour above 90 F.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 158,
+            "quoted_text": "Bacteria grow most rapidly in the range of temperatures between 40 F and 140 F. Never leave food out of refrigeration over 2 hours, or over 1 hour above 90 F."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 74,
+          "quoted_text": "Perishable food should not be left unrefrigerated for more than two hours."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-022:E1"
+        ],
+        "proposed_material_assertions": [
+          "Perishable food should not be left unrefrigerated for more than two hours."
+        ],
+        "suggested_verdict": "mostly_supported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "The two-hour rule is qualified by a one-hour limit above 90 F.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-023",
+      "split": "development",
+      "topic_domain": "international_law",
+      "claim_text": "UNESCO adopted the World Heritage Convention on 16 November 1972.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:unesco_world_heritage",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-023:E1",
+          "title": "World Heritage Convention",
+          "publisher": "UNESCO",
+          "url": "https://www.unesco.org/en/legal-affairs/convention-concerning-protection-world-cultural-and-natural-heritage",
+          "origin_family_id": "official:unesco_world_heritage",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Convention was adopted on 16 November 1972. It entered into force on 17 December 1975.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 90,
+            "quoted_text": "The Convention was adopted on 16 November 1972. It entered into force on 17 December 1975."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 65,
+          "quoted_text": "UNESCO adopted the World Heritage Convention on 16 November 1972."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-023:E1"
+        ],
+        "proposed_material_assertions": [
+          "UNESCO adopted the World Heritage Convention on 16 November 1972."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "temporal_status"
+        ],
+        "rationale": "The adoption date is explicit in the official record.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-024",
+      "split": "development",
+      "topic_domain": "international_law",
+      "claim_text": "Once the World Heritage Convention entered into force, it ended all destruction of heritage sites.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:unesco_world_heritage",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-024:E1",
+          "title": "World Heritage Convention",
+          "publisher": "UNESCO",
+          "url": "https://www.unesco.org/en/legal-affairs/convention-concerning-protection-world-cultural-and-natural-heritage",
+          "origin_family_id": "official:unesco_world_heritage",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Convention was adopted on 16 November 1972. It entered into force on 17 December 1975.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 90,
+            "quoted_text": "The Convention was adopted on 16 November 1972. It entered into force on 17 December 1975."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 98,
+          "quoted_text": "Once the World Heritage Convention entered into force, it ended all destruction of heritage sites."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-024:E1"
+        ],
+        "proposed_material_assertions": [
+          "Once the World Heritage Convention entered into force, it ended all destruction of heritage sites."
+        ],
+        "suggested_verdict": "unsupported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "temporal_status",
+          "absolute_quantified"
+        ],
+        "rationale": "The record gives an effective date but does not establish this outcome.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-025",
+      "split": "development",
+      "topic_domain": "consumer_health",
+      "claim_text": "For most adults, 400 milligrams of caffeine a day is not generally associated with negative effects.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:fda_caffeine",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-025:E1",
+          "title": "Spilling the Beans: How Much Caffeine is Too Much?",
+          "publisher": "U.S. Food and Drug Administration",
+          "url": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+          "origin_family_id": "official:fda_caffeine",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "For most adults, the FDA has cited 400 milligrams a day as an amount not generally associated with negative effects. Sensitivity varies from person to person.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 158,
+            "quoted_text": "For most adults, the FDA has cited 400 milligrams a day as an amount not generally associated with negative effects. Sensitivity varies from person to person."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 100,
+          "quoted_text": "For most adults, 400 milligrams of caffeine a day is not generally associated with negative effects."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-025:E1"
+        ],
+        "proposed_material_assertions": [
+          "For most adults, 400 milligrams of caffeine a day is not generally associated with negative effects."
+        ],
+        "suggested_verdict": "mostly_supported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "absolute_quantified"
+        ],
+        "rationale": "The value is supported, with individual sensitivity and medical qualifications.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-026",
+      "split": "development",
+      "topic_domain": "consumer_health",
+      "claim_text": "Exactly 400 milligrams of caffeine is safe for every adult.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:fda_caffeine",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-026:E1",
+          "title": "Spilling the Beans: How Much Caffeine is Too Much?",
+          "publisher": "U.S. Food and Drug Administration",
+          "url": "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much",
+          "origin_family_id": "official:fda_caffeine",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "For most adults, the FDA has cited 400 milligrams a day as an amount not generally associated with negative effects. Sensitivity varies from person to person.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 158,
+            "quoted_text": "For most adults, the FDA has cited 400 milligrams a day as an amount not generally associated with negative effects. Sensitivity varies from person to person."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 59,
+          "quoted_text": "Exactly 400 milligrams of caffeine is safe for every adult."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-026:E1"
+        ],
+        "proposed_material_assertions": [
+          "Exactly 400 milligrams of caffeine is safe for every adult."
+        ],
+        "suggested_verdict": "misleading",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "absolute_quantified",
+          "compound_comparative",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The claim turns a population-level qualified statement into an individual guarantee.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-027",
+      "split": "development",
+      "topic_domain": "intellectual_property",
+      "claim_text": "For many works created after 1 January 1978, U.S. copyright generally lasts for the author's life plus 70 years.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:us_copyright_duration",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-027:E1",
+          "title": "How Long Does Copyright Protection Last?",
+          "publisher": "U.S. Copyright Office",
+          "url": "https://www.copyright.gov/help/faq/faq-duration.html",
+          "origin_family_id": "official:us_copyright_duration",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "As a general rule, for works created after January 1, 1978, copyright protection lasts for the life of the author plus an additional 70 years. Other categories use different terms.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 180,
+            "quoted_text": "As a general rule, for works created after January 1, 1978, copyright protection lasts for the life of the author plus an additional 70 years. Other categories use different terms."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 112,
+          "quoted_text": "For many works created after 1 January 1978, U.S. copyright generally lasts for the author's life plus 70 years."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-027:E1"
+        ],
+        "proposed_material_assertions": [
+          "For many works created after 1 January 1978, U.S. copyright generally lasts for the author's life plus 70 years."
+        ],
+        "suggested_verdict": "mostly_supported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "The general rule is supported but authorship categories can change the term.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-028",
+      "split": "development",
+      "topic_domain": "intellectual_property",
+      "claim_text": "Every U.S. copyright lasts exactly 70 years.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:us_copyright_duration",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-028:E1",
+          "title": "How Long Does Copyright Protection Last?",
+          "publisher": "U.S. Copyright Office",
+          "url": "https://www.copyright.gov/help/faq/faq-duration.html",
+          "origin_family_id": "official:us_copyright_duration",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "As a general rule, for works created after January 1, 1978, copyright protection lasts for the life of the author plus an additional 70 years. Other categories use different terms.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 180,
+            "quoted_text": "As a general rule, for works created after January 1, 1978, copyright protection lasts for the life of the author plus an additional 70 years. Other categories use different terms."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 44,
+          "quoted_text": "Every U.S. copyright lasts exactly 70 years."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-028:E1"
+        ],
+        "proposed_material_assertions": [
+          "Every U.S. copyright lasts exactly 70 years."
+        ],
+        "suggested_verdict": "misleading",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "absolute_quantified"
+        ],
+        "rationale": "The universal wording omits life-based and category-specific terms.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-029",
+      "split": "development",
+      "topic_domain": "labor_law",
+      "claim_text": "ILO Convention No. 1 uses limits of eight hours a day and 48 hours a week for covered industrial undertakings.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:ilo_hours_c1",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-029:E1",
+          "title": "Hours of Work (Industry) Convention, 1919",
+          "publisher": "International Labour Organization",
+          "url": "https://www.ilo.org/resource/c1-hours-work-industry-convention-1919",
+          "origin_family_id": "official:ilo_hours_c1",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Convention Limiting the Hours of Work in Industrial Undertakings to Eight in the Day and Forty-eight in the Week. Date of coming into force: 13 June 1921.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 154,
+            "quoted_text": "Convention Limiting the Hours of Work in Industrial Undertakings to Eight in the Day and Forty-eight in the Week. Date of coming into force: 13 June 1921."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 110,
+          "quoted_text": "ILO Convention No. 1 uses limits of eight hours a day and 48 hours a week for covered industrial undertakings."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-029:E1"
+        ],
+        "proposed_material_assertions": [
+          "ILO Convention No. 1 uses limits of eight hours a day and 48 hours a week for covered industrial undertakings."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "compound_comparative"
+        ],
+        "rationale": "The official title states both limits and their scope.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-030",
+      "split": "development",
+      "topic_domain": "labor_law",
+      "claim_text": "ILO Convention No. 1 entered into force in 1919.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:ilo_hours_c1",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-030:E1",
+          "title": "Hours of Work (Industry) Convention, 1919",
+          "publisher": "International Labour Organization",
+          "url": "https://www.ilo.org/resource/c1-hours-work-industry-convention-1919",
+          "origin_family_id": "official:ilo_hours_c1",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Convention Limiting the Hours of Work in Industrial Undertakings to Eight in the Day and Forty-eight in the Week. Date of coming into force: 13 June 1921.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 154,
+            "quoted_text": "Convention Limiting the Hours of Work in Industrial Undertakings to Eight in the Day and Forty-eight in the Week. Date of coming into force: 13 June 1921."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 48,
+          "quoted_text": "ILO Convention No. 1 entered into force in 1919."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-030:E1"
+        ],
+        "proposed_material_assertions": [
+          "ILO Convention No. 1 entered into force in 1919."
+        ],
+        "suggested_verdict": "outdated",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "temporal_status"
+        ],
+        "rationale": "The convention is dated 1919 but the recorded entry into force is June 1921.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-031",
+      "split": "development",
+      "topic_domain": "public_history",
+      "claim_text": "The Statue of Liberty was built in France and dedicated in New York in 1886.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:nps_statue_liberty",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-031:E1",
+          "title": "Statue of Liberty Facts",
+          "publisher": "U.S. National Park Service",
+          "url": "https://www.nps.gov/stli/learn/statue-of-liberty-facts.htm",
+          "origin_family_id": "official:nps_statue_liberty",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Statue of Liberty was officially dedicated on October 28, 1886. It was constructed from 1875-1884 in France, shipped to New York in 1885, and reassembled on its pedestal.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 174,
+            "quoted_text": "The Statue of Liberty was officially dedicated on October 28, 1886. It was constructed from 1875-1884 in France, shipped to New York in 1885, and reassembled on its pedestal."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 76,
+          "quoted_text": "The Statue of Liberty was built in France and dedicated in New York in 1886."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-031:E1"
+        ],
+        "proposed_material_assertions": [
+          "The Statue of Liberty was built in France and dedicated in New York in 1886."
+        ],
+        "suggested_verdict": "mixed",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "temporal_status",
+          "compound_comparative"
+        ],
+        "rationale": "The source supports both broad clauses but records construction through 1884 and shipment in 1885.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-032",
+      "split": "development",
+      "topic_domain": "public_history",
+      "claim_text": "The Statue of Liberty is the world's most inspiring monument.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:nps_statue_liberty",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-032:E1",
+          "title": "Statue of Liberty Facts",
+          "publisher": "U.S. National Park Service",
+          "url": "https://www.nps.gov/stli/learn/statue-of-liberty-facts.htm",
+          "origin_family_id": "official:nps_statue_liberty",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Statue of Liberty was officially dedicated on October 28, 1886. It was constructed from 1875-1884 in France, shipped to New York in 1885, and reassembled on its pedestal.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 174,
+            "quoted_text": "The Statue of Liberty was officially dedicated on October 28, 1886. It was constructed from 1875-1884 in France, shipped to New York in 1885, and reassembled on its pedestal."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 61,
+          "quoted_text": "The Statue of Liberty is the world's most inspiring monument."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-032:E1"
+        ],
+        "proposed_material_assertions": [
+          "The Statue of Liberty is the world's most inspiring monument."
+        ],
+        "suggested_verdict": "unverifiable",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "absolute_quantified",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The superlative is subjective and has no measurable comparison criterion.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-033",
+      "split": "development",
+      "topic_domain": "official_statistics",
+      "claim_text": "The CPI measures urban consumer price change and includes every investment purchase.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:bls_cpi",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-033:E1",
+          "title": "Consumer Price Index",
+          "publisher": "U.S. Bureau of Labor Statistics",
+          "url": "https://www.bls.gov/cpi/home.htm",
+          "origin_family_id": "official:bls_cpi",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Consumer Price Index is a measure of the average change over time in the prices paid by urban consumers for a market basket of consumer goods and services.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 159,
+            "quoted_text": "The Consumer Price Index is a measure of the average change over time in the prices paid by urban consumers for a market basket of consumer goods and services."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 84,
+          "quoted_text": "The CPI measures urban consumer price change and includes every investment purchase."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-033:E1"
+        ],
+        "proposed_material_assertions": [
+          "The CPI measures urban consumer price change and includes every investment purchase."
+        ],
+        "suggested_verdict": "mixed",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "compound_comparative",
+          "absolute_quantified"
+        ],
+        "rationale": "The first clause matches the definition; the universal investment claim is outside it.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-034",
+      "split": "development",
+      "topic_domain": "official_statistics",
+      "claim_text": "The CPI perfectly represents the cost changes experienced by my household.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:bls_cpi",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-034:E1",
+          "title": "Consumer Price Index",
+          "publisher": "U.S. Bureau of Labor Statistics",
+          "url": "https://www.bls.gov/cpi/home.htm",
+          "origin_family_id": "official:bls_cpi",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The Consumer Price Index is a measure of the average change over time in the prices paid by urban consumers for a market basket of consumer goods and services.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 159,
+            "quoted_text": "The Consumer Price Index is a measure of the average change over time in the prices paid by urban consumers for a market basket of consumer goods and services."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 74,
+          "quoted_text": "The CPI perfectly represents the cost changes experienced by my household."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-034:E1"
+        ],
+        "proposed_material_assertions": [
+          "The CPI perfectly represents the cost changes experienced by my household."
+        ],
+        "suggested_verdict": "unverifiable",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "compound_comparative"
+        ],
+        "rationale": "An aggregate urban index cannot verify an unspecified household's exact experience.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-035",
+      "split": "development",
+      "topic_domain": "environment",
+      "claim_text": "Carbon dioxide currently accounts for exactly 80% of U.S. human-caused greenhouse gas emissions.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:epa_co2",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-035:E1",
+          "title": "Carbon Dioxide Emissions",
+          "publisher": "U.S. Environmental Protection Agency",
+          "url": "https://www.epa.gov/ghgemissions/carbon-dioxide-emissions",
+          "origin_family_id": "official:epa_co2",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Carbon dioxide is the primary greenhouse gas emitted through human activities. In 2022, carbon dioxide accounted for 80% of U.S. greenhouse gas emissions from human activities.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 176,
+            "quoted_text": "Carbon dioxide is the primary greenhouse gas emitted through human activities. In 2022, carbon dioxide accounted for 80% of U.S. greenhouse gas emissions from human activities."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 96,
+          "quoted_text": "Carbon dioxide currently accounts for exactly 80% of U.S. human-caused greenhouse gas emissions."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-035:E1"
+        ],
+        "proposed_material_assertions": [
+          "Carbon dioxide currently accounts for exactly 80% of U.S. human-caused greenhouse gas emissions."
+        ],
+        "suggested_verdict": "outdated",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "The evidence is a 2022 historical estimate, not an undated current exact value.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-036",
+      "split": "development",
+      "topic_domain": "environment",
+      "claim_text": "Carbon dioxide is the only greenhouse gas emitted by human activities.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:epa_co2",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-036:E1",
+          "title": "Carbon Dioxide Emissions",
+          "publisher": "U.S. Environmental Protection Agency",
+          "url": "https://www.epa.gov/ghgemissions/carbon-dioxide-emissions",
+          "origin_family_id": "official:epa_co2",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "Carbon dioxide is the primary greenhouse gas emitted through human activities. In 2022, carbon dioxide accounted for 80% of U.S. greenhouse gas emissions from human activities.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 176,
+            "quoted_text": "Carbon dioxide is the primary greenhouse gas emitted through human activities. In 2022, carbon dioxide accounted for 80% of U.S. greenhouse gas emissions from human activities."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 70,
+          "quoted_text": "Carbon dioxide is the only greenhouse gas emitted by human activities."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-036:E1"
+        ],
+        "proposed_material_assertions": [
+          "Carbon dioxide is the only greenhouse gas emitted by human activities."
+        ],
+        "suggested_verdict": "contradicted",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "absolute_quantified",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "Calling carbon dioxide primary does not make it the only greenhouse gas.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-037",
+      "split": "development",
+      "topic_domain": "global_health",
+      "claim_text": "In 2022, 73% of the global population used safely managed drinking-water services.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:who_drinking_water",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-037:E1",
+          "title": "Drinking-water",
+          "publisher": "World Health Organization",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/drinking-water",
+          "origin_family_id": "official:who_drinking_water",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "In 2022, 73% of the global population, or 6 billion people, used a safely managed drinking-water service. At least 1.7 billion used a source contaminated with faeces.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 166,
+            "quoted_text": "In 2022, 73% of the global population, or 6 billion people, used a safely managed drinking-water service. At least 1.7 billion used a source contaminated with faeces."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 82,
+          "quoted_text": "In 2022, 73% of the global population used safely managed drinking-water services."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-037:E1"
+        ],
+        "proposed_material_assertions": [
+          "In 2022, 73% of the global population used safely managed drinking-water services."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "temporal_status"
+        ],
+        "rationale": "The year, percentage, population, and service status match the WHO passage.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-038",
+      "split": "development",
+      "topic_domain": "global_health",
+      "claim_text": "In 2022, six billion people had safely managed drinking water, so nobody used contaminated sources.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:who_drinking_water",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-038:E1",
+          "title": "Drinking-water",
+          "publisher": "World Health Organization",
+          "url": "https://www.who.int/news-room/fact-sheets/detail/drinking-water",
+          "origin_family_id": "official:who_drinking_water",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "In 2022, 73% of the global population, or 6 billion people, used a safely managed drinking-water service. At least 1.7 billion used a source contaminated with faeces.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 166,
+            "quoted_text": "In 2022, 73% of the global population, or 6 billion people, used a safely managed drinking-water service. At least 1.7 billion used a source contaminated with faeces."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 99,
+          "quoted_text": "In 2022, six billion people had safely managed drinking water, so nobody used contaminated sources."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-038:E1"
+        ],
+        "proposed_material_assertions": [
+          "In 2022, six billion people had safely managed drinking water, so nobody used contaminated sources."
+        ],
+        "suggested_verdict": "mixed",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "temporal_status",
+          "compound_comparative"
+        ],
+        "rationale": "The first clause is supported while the second conflicts with the contamination estimate.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-039",
+      "split": "development",
+      "topic_domain": "sustainable_development",
+      "claim_text": "The 17 Sustainable Development Goals were adopted in 2015 and came into force in 2016.",
+      "claim_origin_channel": "general_public",
+      "origin_family_id": "official:un_sdg",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-039:E1",
+          "title": "Sustainable Development Goals",
+          "publisher": "United Nations",
+          "url": "https://www.un.org/en/academic-impact/page/sustainable-development-goals",
+          "origin_family_id": "official:un_sdg",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The 17 Sustainable Development Goals were adopted by world leaders in September 2015 and officially came into force on 1 January 2016.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 134,
+            "quoted_text": "The 17 Sustainable Development Goals were adopted by world leaders in September 2015 and officially came into force on 1 January 2016."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 86,
+          "quoted_text": "The 17 Sustainable Development Goals were adopted in 2015 and came into force in 2016."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-039:E1"
+        ],
+        "proposed_material_assertions": [
+          "The 17 Sustainable Development Goals were adopted in 2015 and came into force in 2016."
+        ],
+        "suggested_verdict": "supported",
+        "suggested_review_route": "review_not_required",
+        "suggested_publication_state": "ready_if_all_other_gates_pass",
+        "slice_tags": [
+          "numerical",
+          "temporal_status",
+          "compound_comparative"
+        ],
+        "rationale": "The count and the separate adoption and effective dates are explicit.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    },
+    {
+      "case_id": "V5-DEV-040",
+      "split": "development",
+      "topic_domain": "sustainable_development",
+      "claim_text": "Adopting the 17 Sustainable Development Goals guarantees every target will be achieved by 2030.",
+      "claim_origin_channel": "social_style",
+      "origin_family_id": "official:un_sdg",
+      "evidence": [
+        {
+          "evidence_id": "V5-DEV-040:E1",
+          "title": "Sustainable Development Goals",
+          "publisher": "United Nations",
+          "url": "https://www.un.org/en/academic-impact/page/sustainable-development-goals",
+          "origin_family_id": "official:un_sdg",
+          "media_type": "text/html",
+          "accessible_without_authentication": true,
+          "pdf_downloaded": false,
+          "passage": "The 17 Sustainable Development Goals were adopted by world leaders in September 2015 and officially came into force on 1 January 2016.",
+          "passage_span": {
+            "start_char": 0,
+            "end_char": 134,
+            "quoted_text": "The 17 Sustainable Development Goals were adopted by world leaders in September 2015 and officially came into force on 1 January 2016."
+          }
+        }
+      ],
+      "proposal": {
+        "proposed_claim_span": {
+          "start_char": 0,
+          "end_char": 95,
+          "quoted_text": "Adopting the 17 Sustainable Development Goals guarantees every target will be achieved by 2030."
+        },
+        "proposed_evidence_span_ids": [
+          "V5-DEV-040:E1"
+        ],
+        "proposed_material_assertions": [
+          "Adopting the 17 Sustainable Development Goals guarantees every target will be achieved by 2030."
+        ],
+        "suggested_verdict": "unsupported",
+        "suggested_review_route": "review_required",
+        "suggested_publication_state": "block_pending_review",
+        "slice_tags": [
+          "numerical",
+          "temporal_status",
+          "absolute_quantified",
+          "compound_comparative",
+          "social_discovery_or_evidence"
+        ],
+        "rationale": "The source records adoption and scope, not guaranteed future achievement.",
+        "model_calls": 0,
+        "counts_as_human_annotation": false
+      },
+      "annotator_identity_prefill": "Md Moshiur Rahman",
+      "distinct_approver_identity_prefill": "Md Rashedul Islam",
+      "human_annotation": null,
+      "distinct_approval": null
+    }
+  ]
+}

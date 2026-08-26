@@ -94,6 +94,9 @@ def test_investigation_evidence_report_and_sse_are_exposed(tmp_path) -> None:
     machine_report = asyncio.run(
         _request(app, "GET", f"/api/investigations/{investigation_id}/report")
     )
+    cost_ledger = asyncio.run(
+        _request(app, "GET", f"/api/investigations/{investigation_id}/cost-ledger")
+    )
     markdown = asyncio.run(
         _request(
             app,
@@ -115,6 +118,11 @@ def test_investigation_evidence_report_and_sse_are_exposed(tmp_path) -> None:
     assert listed.json()[0]["investigation_id"] == str(investigation_id)
     assert len(evidence.json()) == 3
     assert machine_report.json()["verdict"]["label"] == "mixed"
+    assert cost_ledger.status_code == 200
+    assert cost_ledger.json()["schema_version"] == "investigation-cost-ledger-v1"
+    assert cost_ledger.json()["investigation_id"] == str(investigation_id)
+    assert cost_ledger.json()["model_calls"] > 0
+    assert cost_ledger.json()["entries"]
     assert markdown.headers["content-type"].startswith("text/plain")
     assert "# Claim Polygraph NG Investigation" in markdown.text
     assert events.headers["content-type"].startswith("text/event-stream")

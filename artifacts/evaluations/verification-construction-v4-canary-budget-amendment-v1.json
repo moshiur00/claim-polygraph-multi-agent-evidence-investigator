@@ -2,7 +2,7 @@
   "amendment_id": "verification-construction-v4-canary-budget-amendment-v1",
   "status": "frozen",
   "predecessor_manifest_path": "artifacts/evaluations/verification-construction-v4-stage0-manifest-v1.json",
-  "predecessor_manifest_sha256": "f354e12c11e23131607825bc15d9ccc2ac75ec0a540a6e39d38e4e48550d6b76",
+  "predecessor_manifest_sha256": "b074956ecc5716245e0dfab784b766f99fcbebe2234570a6f5993fa5f54f5409",
   "effective_budget": {
     "maximum_synthetic_canary_calls": 4,
     "maximum_development_calls": 18,

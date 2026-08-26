@@ -305,7 +305,10 @@ class ReviewInterruptPayload(DomainModel):
     claim_text: str = Field(min_length=3, max_length=10_000)
     provisional_verdict: VerdictLabel
     approved_evidence_ids: tuple[UUID, ...] = ()
-    route_reason: str = Field(min_length=3, max_length=1_000)
+    # ReviewRequest is authoritative and permits 2,000 characters.  Keep the
+    # transport projection equally expressive so a valid persisted review
+    # reason cannot make job-status reconstruction fail.
+    route_reason: str = Field(min_length=3, max_length=2_000)
     allowed_decisions: tuple[ReviewDecisionKind, ...] = (
         ReviewDecisionKind.APPROVE,
         ReviewDecisionKind.REVISE,

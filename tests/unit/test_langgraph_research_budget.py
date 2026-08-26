@@ -3,7 +3,7 @@
 from uuid import uuid4
 
 from claim_polygraph_ng.application.langgraph_research import (
-    _apply_shared_candidate_budget,
+    _apply_shared_operation_budget,
 )
 from claim_polygraph_ng.domain import (
     ROLE_PERMISSIONS,
@@ -42,12 +42,15 @@ def test_shared_page_and_model_budget_is_allocated_before_concurrent_fan_out() -
         budget=ResearchBudget(
             maximum_pages_per_component=12,
             maximum_model_calls=12,
+            maximum_search_calls=4,
         ),
         results=(),
     )
 
-    bounded = _apply_shared_candidate_budget(checkpoint, assignments)
+    bounded = _apply_shared_operation_budget(checkpoint, assignments)
 
     assert len(bounded) == 4
+    assert [item.query_limit for item in bounded] == [1, 1, 1, 1]
+    assert sum(item.query_limit for item in bounded) == 4
     assert [item.candidate_limit_per_query for item in bounded] == [3, 3, 3, 3]
     assert sum(item.candidate_limit_per_query for item in bounded) == 12

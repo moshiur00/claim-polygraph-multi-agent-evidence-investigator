@@ -4,6 +4,8 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
 from claim_polygraph_ng.domain import (
     DistributionMedium,
     EvidenceEligibilityDecision,
@@ -54,6 +56,7 @@ def test_deleted_social_state_reconstructs_without_becoming_eligible() -> None:
     )
 
 
+@pytest.mark.local_artifact_audit
 def test_phase9_recovery_contract_remains_complete() -> None:
     root = Path(__file__).parents[2]
     recovery = json.loads(
@@ -80,6 +83,7 @@ def test_phase9_recovery_contract_remains_complete() -> None:
     assert recovery["live_search_calls"] == 0
 
 
+@pytest.mark.local_artifact_audit
 def test_final_audit_preserves_rollback_and_social_publication_gates() -> None:
     root = Path(__file__).parents[2]
     audit = build_phase10_final_audit(root)

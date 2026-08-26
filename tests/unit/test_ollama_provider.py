@@ -287,6 +287,52 @@ def test_ollama_assembles_evidence_provenance_outside_the_model() -> None:
     assert result.passage_end_char == 12 + len(passage)
     assert result.retrieval_score == 4.25
     assert result.stance.value == "contradicts"
+    assert result.evidentiary_use.value == "qualified_observation"
+
+
+def test_ollama_excludes_model_classified_irrelevant_passage_from_argument_use() -> None:
+    passage = "Navigation and unrelated background."
+
+    async def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "message": {
+                    "content": json.dumps(
+                        {
+                            "stance": "irrelevant",
+                            "relevance_score": 0.1,
+                            "entailment_score": 0.0,
+                            "temporal_compatibility": 1.0,
+                            "context": "The passage does not address the claim.",
+                        }
+                    )
+                }
+            },
+        )
+
+    provider = OllamaStructuredModelProvider(
+        model="test-model",
+        transport=httpx.MockTransport(handler),
+    )
+    result = asyncio.run(
+        provider.generate(
+            task=ModelTask.CLASSIFY_EVIDENCE,
+            response_model=Evidence,
+            inputs={
+                "claim_id": str(uuid4()),
+                "source_id": str(uuid4()),
+                "chunk_id": str(uuid4()),
+                "passage": passage,
+                "passage_start_char": 0,
+                "passage_end_char": len(passage),
+                "retrieval_score": 1.0,
+                "research_path": "general",
+            },
+        )
+    )
+
+    assert result.evidentiary_use.value == "excluded"
 
 
 def test_ollama_normalizes_incomplete_audit_semantics() -> None:

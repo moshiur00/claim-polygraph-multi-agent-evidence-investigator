@@ -20,6 +20,7 @@ from claim_polygraph_ng.application.langgraph_authoritative import (
 from claim_polygraph_ng.domain import (
     Evidence,
     EvidenceStance,
+    EvidentiaryUse,
     ExtractionStatus,
     ResearchBudget,
     ResearchResult,
@@ -100,6 +101,7 @@ class _ConcurrentWorker:
                     else EvidenceStance.SUPPORTS
                 ),
                 relevance_score=0.9,
+                evidentiary_use=EvidentiaryUse.DECISIVE,
             )
             self.repository.save_source(source)
             self.repository.save_evidence(evidence)

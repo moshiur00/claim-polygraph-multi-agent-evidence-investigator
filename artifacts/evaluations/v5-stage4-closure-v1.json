@@ -1,0 +1,52 @@
+{
+  "stage": "V5.4-final-closure",
+  "artifact_version": "v5-stage4-closure-v1",
+  "status": "closed",
+  "valid": true,
+  "scope": "development_only_no_production_accuracy_claim",
+  "provider_operations": 0,
+  "what_improved": [
+    "Absence of counterevidence can no longer become affirmative support through stance inference.",
+    "Unsafe report wording is removed only through bounded revision to an exact approved passage.",
+    "The preserved live case improves from 75% to 100% citation support in an offline counterfactual.",
+    "All unit and integration tests pass without external provider operations.",
+    "Controlled development soak retained full non-interference and restart reconstruction."
+  ],
+  "remaining_weaknesses": [
+    "Human-adjudicated development verdict accuracy is 66.7%, below the frozen 80% held-out target.",
+    "The final grounding correction has one preserved live counterfactual, not broad live generalization evidence.",
+    "Deprecation warnings remain in the API test stack.",
+    "Development results must not be described as production accuracy."
+  ],
+  "development_evidence": {
+    "human_adjudicated_candidate_accuracy": 0.6666666666666666,
+    "frozen_held_out_accuracy_target": 0.8,
+    "accuracy_gap": 0.13333333333333341,
+    "human_confirmed_improvements": 14,
+    "human_confirmed_regressions": 0,
+    "shadow_cases": 24,
+    "offline_soak_cases": 18,
+    "restart_scenarios_reconstructed": 36
+  },
+  "gates": {
+    "offline_regression_passed": true,
+    "operational_stability_passed": true,
+    "development_quality_meets_frozen_accuracy_target": false,
+    "sealed_splits_untouched": true,
+    "zero_external_operations_in_closure": true
+  },
+  "decision": {
+    "v5_4": "closed",
+    "v5_5_preparation": "go",
+    "v5_5_sealed_held_out_execution": "no_go",
+    "rationale": "The implementation and fail-closed safety regression are stable enough to freeze the V5.5 execution plan, but the broad human-adjudicated development accuracy remains below the frozen quality target. V5.5 provider execution must not begin until a bounded development-quality gate is approved without using calibration or held-out data."
+  },
+  "next_action": "V5.5a: prepare the sealed evaluation runbook, verify dataset and artifact hashes, define one development-quality admission gate, and make no provider or held-out call until separately authorized",
+  "bound_hashes": {
+    "offline_regression_sha256": "ba9761cb4d13a1298e53af9d8701b36a7fb4efeb0dfd295877150a9bcab4efe7",
+    "evaluation_contract_sha256": "3cc0eba6dc45e11ef7dc5af104b4f62b01fbde72d4ef59cc6826501275600230",
+    "shadow_comparison_sha256": "a913edb14fc13831fd11c00f79ea7fb53b8047aabda822b75a9d5201a96c80ec",
+    "human_adjudication_sha256": "28e08f04e899b7067348693d8044e1e030072488cafdc30ace0bed8beaed2fe3",
+    "controlled_soak_sha256": "111625bb998054b894be5ae7cc97727a35bbb86f9b42e3ee2d42738ee3728bae"
+  }
+}
